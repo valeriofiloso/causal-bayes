@@ -519,8 +519,43 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   font-size: 0.82rem;
+}
+
+#overlap-slider {
+  inline-size: 9.5rem;
+  flex: none;
+}
+
+#overlap-badge {
+  display: inline-block;
+  inline-size: 11.2rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+#rho-readout {
+  min-inline-size: 5.8rem;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#dim-readout {
+  display: inline-block;
+  min-inline-size: 4.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#iv-co-val,
+#iv-at-val,
+#rr-val {
+  display: inline-block;
+  min-inline-size: 3.1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .chart-svg {
@@ -530,6 +565,7 @@ p {
   border-radius: 8px;
   border: 1px solid var(--card-border);
   background: var(--card);
+  contain: layout style paint;
 }
 
 /* ==========================================================================

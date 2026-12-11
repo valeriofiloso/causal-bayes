@@ -475,9 +475,13 @@
 
   /* ------------------------------------------------------------------------
      3. FIGURE 1 SANDBOX: COVARIATE OVERLAP VS. BAYESIAN PRIORS (EXAMPLE 4.1)
+        Persistent SVG DOM + requestAnimationFrame (zero innerHTML blink,
+        fixed-width badge so slider never shifts under cursor!)
      ------------------------------------------------------------------------ */
   let currentModel = 'bart';
   let overlapPct = 15;
+  let fig1RafId = 0;
+  let lastInsightKey = '';
 
   function mulberry32(a) {
     return function () {
@@ -504,29 +508,83 @@
     return Math.exp(-0.5 * z * z);
   }
 
-  function renderFigure1() {
+  const fig1Refs = (function initFigure1SVGs() {
     const svgOut = document.getElementById('svg-outcomes');
     const svgCate = document.getElementById('svg-cate');
-    if (!svgOut || !svgCate) return;
+    if (!svgOut || !svgCate) return null;
 
     const W = 360, H = 195;
     const pad = { l: 36, r: 14, t: 16, b: 28 };
     const plotW = W - pad.l - pad.r;
     const plotH = H - pad.t - pad.b;
-
     const sx = (x) => pad.l + ((x - 15) / (80 - 15)) * plotW;
     const syOut = (y) => pad.t + ((14 - y) / (14 - -16)) * plotH;
     const syCate = (y) => pad.t + ((16 - y) / (16 - -8)) * plotH;
+
+    /* Build static + persistent dynamic SVG nodes ONCE */
+    svgOut.innerHTML = `
+      <rect id="out-overlap-zone" x="${pad.l}" y="${pad.t}" width="20" height="${plotH}" fill="var(--success)" fill-opacity="0.1" />
+      ${[-10, 0, 10].map((yv) => `
+        <line x1="${pad.l}" y1="${syOut(yv).toFixed(1)}" x2="${W - pad.r}" y2="${syOut(yv).toFixed(1)}" stroke="var(--card-border)" stroke-dasharray="2,2" />
+        <text x="${pad.l - 6}" y="${(syOut(yv) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${yv}</text>
+      `).join('')}
+      ${[25, 50, 75].map((xv) => `
+        <text x="${sx(xv).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">X=${xv}</text>
+      `).join('')}
+      <path id="out-band-1" fill="var(--chart-1)" fill-opacity="0.18" />
+      <path id="out-band-0" fill="var(--chart-2)" fill-opacity="0.18" />
+      <path id="out-line-1" fill="none" stroke="var(--chart-1)" stroke-width="2.1" />
+      <path id="out-line-0" fill="none" stroke="var(--chart-2)" stroke-width="2.1" />
+      <g id="out-pts-1">${baseTreated.map(() => `<circle r="2.5" fill="var(--chart-1)" fill-opacity="0.88" />`).join('')}</g>
+      <g id="out-pts-0">${baseControl.map(() => `<circle r="2.5" fill="none" stroke="var(--chart-2)" stroke-width="1.4" />`).join('')}</g>
+      <line x1="${pad.l}" y1="${pad.t + plotH}" x2="${W - pad.r}" y2="${pad.t + plotH}" stroke="var(--border)" />
+      <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t + plotH}" stroke="var(--border)" />
+    `;
+
+    svgCate.innerHTML = `
+      <rect id="cate-overlap-zone" x="${pad.l}" y="${pad.t}" width="20" height="${plotH}" fill="var(--success)" fill-opacity="0.1" />
+      ${[-5, 0, 5, 10, 15].map((yv) => `
+        <line x1="${pad.l}" y1="${syCate(yv).toFixed(1)}" x2="${W - pad.r}" y2="${syCate(yv).toFixed(1)}" stroke="var(--card-border)" stroke-dasharray="${yv === 5 ? '0' : '2,2'}" />
+        <text x="${pad.l - 6}" y="${(syCate(yv) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${yv}</text>
+      `).join('')}
+      <line x1="${pad.l}" y1="${syCate(5).toFixed(1)}" x2="${W - pad.r}" y2="${syCate(5).toFixed(1)}" stroke="var(--muted-foreground)" stroke-dasharray="4,3" stroke-width="1.3" />
+      ${[25, 50, 75].map((xv) => `
+        <text x="${sx(xv).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">X=${xv}</text>
+      `).join('')}
+      <path id="cate-band" fill="var(--chart-3)" fill-opacity="0.22" />
+      <path id="cate-line" fill="none" stroke="var(--chart-3)" stroke-width="2.3" />
+      <line x1="${pad.l}" y1="${pad.t + plotH}" x2="${W - pad.r}" y2="${pad.t + plotH}" stroke="var(--border)" />
+      <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t + plotH}" stroke="var(--border)" />
+    `;
+
+    return {
+      sx, syOut, syCate,
+      outZone: document.getElementById('out-overlap-zone'),
+      outBand1: document.getElementById('out-band-1'),
+      outBand0: document.getElementById('out-band-0'),
+      outLine1: document.getElementById('out-line-1'),
+      outLine0: document.getElementById('out-line-0'),
+      circles1: Array.from(document.querySelectorAll('#out-pts-1 circle')),
+      circles0: Array.from(document.querySelectorAll('#out-pts-0 circle')),
+      cateZone: document.getElementById('cate-overlap-zone'),
+      cateBand: document.getElementById('cate-band'),
+      cateLine: document.getElementById('cate-line')
+    };
+  })();
+
+  const fig1Xs = [];
+  for (let x = 17; x <= 78; x += 1.5) fig1Xs.push(x);
+
+  function renderFigure1() {
+    if (!fig1Refs) return;
+    const { sx, syOut, syCate } = fig1Refs;
 
     const t = overlapPct / 100;
     const mu1 = 34 + t * 13.0;
     const mu0 = 61 - t * 13.0;
     const sd = 7.8;
 
-    const xs = [];
-    for (let x = 17; x <= 78; x += 1.5) xs.push(x);
-
-    const curve = xs.map((x) => {
+    const curve = fig1Xs.map((x) => {
       const trueY1 = 15 - 0.3 * x;
       const trueY0 = 10 - 0.3 * x;
       const d1 = normPdf(x, mu1, sd);
@@ -569,14 +627,6 @@
       };
     });
 
-    const pts1 = baseTreated
-      .map((p) => ({ x: mu1 + p.zx * sd, y: 15 - 0.3 * (mu1 + p.zx * sd) + p.eps }))
-      .filter((p) => p.x >= 17 && p.x <= 78);
-
-    const pts0 = baseControl
-      .map((p) => ({ x: mu0 + p.zx * sd, y: 10 - 0.3 * (mu0 + p.zx * sd) + p.eps }))
-      .filter((p) => p.x >= 17 && p.x <= 78);
-
     const buildBand = (arr, loFn, hiFn) => {
       const up = arr.map((d, i) => `${i === 0 ? 'M' : 'L'}${sx(d.x).toFixed(1)},${hiFn(d).toFixed(1)}`).join(' ');
       const dn = arr.slice().reverse().map((d) => `L${sx(d.x).toFixed(1)},${loFn(d).toFixed(1)}`).join(' ');
@@ -587,41 +637,45 @@
 
     const overlapLeft = sx(Math.max(17, 47.5 - (6 + t * 18)));
     const overlapRight = sx(Math.min(78, 47.5 + (6 + t * 18)));
+    const zoneX = overlapLeft.toFixed(1);
+    const zoneW = Math.max(4, overlapRight - overlapLeft).toFixed(1);
 
-    svgOut.innerHTML = `
-      <rect x="${overlapLeft.toFixed(1)}" y="${pad.t}" width="${Math.max(4, overlapRight - overlapLeft).toFixed(1)}" height="${plotH}" fill="var(--success)" fill-opacity="0.1" />
-      ${[-10, 0, 10].map((yv) => `
-        <line x1="${pad.l}" y1="${syOut(yv).toFixed(1)}" x2="${W - pad.r}" y2="${syOut(yv).toFixed(1)}" stroke="var(--card-border)" stroke-dasharray="2,2" />
-        <text x="${pad.l - 6}" y="${(syOut(yv) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${yv}</text>
-      `).join('')}
-      ${[25, 50, 75].map((xv) => `
-        <text x="${sx(xv).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">X=${xv}</text>
-      `).join('')}
-      <path d="${buildBand(curve, (d) => syOut(d.m1 - 1.4 * d.sd1), (d) => syOut(d.m1 + 1.4 * d.sd1))}" fill="var(--chart-1)" fill-opacity="0.18" />
-      <path d="${buildBand(curve, (d) => syOut(d.m0 - 1.4 * d.sd0), (d) => syOut(d.m0 + 1.4 * d.sd0))}" fill="var(--chart-2)" fill-opacity="0.18" />
-      <path d="${buildLine(curve, (d) => syOut(d.m1))}" fill="none" stroke="var(--chart-1)" stroke-width="2.1" />
-      <path d="${buildLine(curve, (d) => syOut(d.m0))}" fill="none" stroke="var(--chart-2)" stroke-width="2.1" />
-      ${pts1.map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${syOut(p.y).toFixed(1)}" r="2.5" fill="var(--chart-1)" fill-opacity="0.88" />`).join('')}
-      ${pts0.map((p) => `<circle cx="${sx(p.x).toFixed(1)}" cy="${syOut(p.y).toFixed(1)}" r="2.5" fill="none" stroke="var(--chart-2)" stroke-width="1.4" />`).join('')}
-      <line x1="${pad.l}" y1="${pad.t + plotH}" x2="${W - pad.r}" y2="${pad.t + plotH}" stroke="var(--border)" />
-      <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t + plotH}" stroke="var(--border)" />
-    `;
+    /* Update attributes in-place — zero DOM node destruction or re-parse */
+    fig1Refs.outZone.setAttribute('x', zoneX);
+    fig1Refs.outZone.setAttribute('width', zoneW);
+    fig1Refs.outBand1.setAttribute('d', buildBand(curve, (d) => syOut(d.m1 - 1.4 * d.sd1), (d) => syOut(d.m1 + 1.4 * d.sd1)));
+    fig1Refs.outBand0.setAttribute('d', buildBand(curve, (d) => syOut(d.m0 - 1.4 * d.sd0), (d) => syOut(d.m0 + 1.4 * d.sd0)));
+    fig1Refs.outLine1.setAttribute('d', buildLine(curve, (d) => syOut(d.m1)));
+    fig1Refs.outLine0.setAttribute('d', buildLine(curve, (d) => syOut(d.m0)));
 
-    svgCate.innerHTML = `
-      <rect x="${overlapLeft.toFixed(1)}" y="${pad.t}" width="${Math.max(4, overlapRight - overlapLeft).toFixed(1)}" height="${plotH}" fill="var(--success)" fill-opacity="0.1" />
-      ${[-5, 0, 5, 10, 15].map((yv) => `
-        <line x1="${pad.l}" y1="${syCate(yv).toFixed(1)}" x2="${W - pad.r}" y2="${syCate(yv).toFixed(1)}" stroke="var(--card-border)" stroke-dasharray="${yv === 5 ? '0' : '2,2'}" />
-        <text x="${pad.l - 6}" y="${(syCate(yv) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${yv}</text>
-      `).join('')}
-      <line x1="${pad.l}" y1="${syCate(5).toFixed(1)}" x2="${W - pad.r}" y2="${syCate(5).toFixed(1)}" stroke="var(--muted-foreground)" stroke-dasharray="4,3" stroke-width="1.3" />
-      ${[25, 50, 75].map((xv) => `
-        <text x="${sx(xv).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">X=${xv}</text>
-      `).join('')}
-      <path d="${buildBand(curve, (d) => syCate(Math.max(-8, d.cateLo)), (d) => syCate(Math.min(16, d.cateHi)))}" fill="var(--chart-3)" fill-opacity="0.22" />
-      <path d="${buildLine(curve, (d) => syCate(Math.max(-8, Math.min(16, d.cateMean))))}" fill="none" stroke="var(--chart-3)" stroke-width="2.3" />
-      <line x1="${pad.l}" y1="${pad.t + plotH}" x2="${W - pad.r}" y2="${pad.t + plotH}" stroke="var(--border)" />
-      <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t + plotH}" stroke="var(--border)" />
-    `;
+    baseTreated.forEach((p, idx) => {
+      const c = fig1Refs.circles1[idx];
+      const xv = mu1 + p.zx * sd;
+      if (xv >= 17 && xv <= 78) {
+        c.setAttribute('cx', sx(xv).toFixed(1));
+        c.setAttribute('cy', syOut(15 - 0.3 * xv + p.eps).toFixed(1));
+        c.removeAttribute('visibility');
+      } else {
+        c.setAttribute('visibility', 'hidden');
+      }
+    });
+
+    baseControl.forEach((p, idx) => {
+      const c = fig1Refs.circles0[idx];
+      const xv = mu0 + p.zx * sd;
+      if (xv >= 17 && xv <= 78) {
+        c.setAttribute('cx', sx(xv).toFixed(1));
+        c.setAttribute('cy', syOut(10 - 0.3 * xv + p.eps).toFixed(1));
+        c.removeAttribute('visibility');
+      } else {
+        c.setAttribute('visibility', 'hidden');
+      }
+    });
+
+    fig1Refs.cateZone.setAttribute('x', zoneX);
+    fig1Refs.cateZone.setAttribute('width', zoneW);
+    fig1Refs.cateBand.setAttribute('d', buildBand(curve, (d) => syCate(Math.max(-8, d.cateLo)), (d) => syCate(Math.min(16, d.cateHi))));
+    fig1Refs.cateLine.setAttribute('d', buildLine(curve, (d) => syCate(Math.max(-8, Math.min(16, d.cateMean)))));
 
     const badge = document.getElementById('overlap-badge');
     if (badge) {
@@ -630,22 +684,34 @@
       else badge.textContent = 'High (Near-RCT)';
     }
 
-    const insight = document.getElementById('fig1-insight');
-    if (insight) {
-      if (overlapPct >= 70) {
-        insight.innerHTML =
-          `<strong>${T('design-stage', 'Design stage')} wins:</strong> With strong ${T('overlap', 'covariate overlap')} (green zone), Linear, ${T('bart-gp', 'BART')}, and ${T('bart-gp', 'Gaussian Process')} ${T('bayes-posterior', 'priors')} converge to the true ${T('ite-cate', 'CATE')} (5.0) and sensitivity to prior choice disappears.`;
-      } else if (currentModel === 'linear') {
-        insight.innerHTML =
-          `<strong>Linear prior warning (§4b):</strong> Extrapolates straight lines into non-overlapping tails with razor-thin ${T('bayes-posterior', '95% credible bands')}—deceptively overconfident if the true outcome surface bends.`;
-      } else if (currentModel === 'bart') {
-        insight.innerHTML =
-          `<strong>${T('bart-gp', 'BART')} warning (Example 4.1, p. 9):</strong> Tree step-functions flatten outside each arm’s support, yielding biased tail ${T('ite-cate', 'CATE')} with <em>nearly constant-width</em> ${T('bayes-posterior', 'credible bands')}—underestimating uncertainty where ${T('overlap', 'overlap')} fails.`;
-      } else {
-        insight.innerHTML =
-          `<strong>${T('bart-gp', 'Gaussian Process')} (§4b):</strong> Smooth kernel trades tail reversion for <em>adaptively widening</em> ${T('bayes-posterior', '95% credible bands')} wherever one treatment group runs out of observations—honestly flagging lack of ${T('overlap', 'overlap')}.`;
+    const nextInsightKey = `${currentModel}:${overlapPct >= 70 ? 'high' : 'low'}`;
+    if (nextInsightKey !== lastInsightKey) {
+      lastInsightKey = nextInsightKey;
+      const insight = document.getElementById('fig1-insight');
+      if (insight) {
+        if (overlapPct >= 70) {
+          insight.innerHTML =
+            `<strong>${T('design-stage', 'Design stage')} wins:</strong> With strong ${T('overlap', 'covariate overlap')} (green zone), Linear, ${T('bart-gp', 'BART')}, and ${T('bart-gp', 'Gaussian Process')} ${T('bayes-posterior', 'priors')} converge to the true ${T('ite-cate', 'CATE')} (5.0) and sensitivity to prior choice disappears.`;
+        } else if (currentModel === 'linear') {
+          insight.innerHTML =
+            `<strong>Linear prior warning (§4b):</strong> Extrapolates straight lines into non-overlapping tails with razor-thin ${T('bayes-posterior', '95% credible bands')}—deceptively overconfident if the true outcome surface bends.`;
+        } else if (currentModel === 'bart') {
+          insight.innerHTML =
+            `<strong>${T('bart-gp', 'BART')} warning (Example 4.1, p. 9):</strong> Tree step-functions flatten outside each arm’s support, yielding biased tail ${T('ite-cate', 'CATE')} with <em>nearly constant-width</em> ${T('bayes-posterior', 'credible bands')}—underestimating uncertainty where ${T('overlap', 'overlap')} fails.`;
+        } else {
+          insight.innerHTML =
+            `<strong>${T('bart-gp', 'Gaussian Process')} (§4b):</strong> Smooth kernel trades tail reversion for <em>adaptively widening</em> ${T('bayes-posterior', '95% credible bands')} wherever one treatment group runs out of observations—honestly flagging lack of ${T('overlap', 'overlap')}.`;
+        }
       }
     }
+  }
+
+  function scheduleFigure1() {
+    if (fig1RafId) return;
+    fig1RafId = window.requestAnimationFrame(() => {
+      fig1RafId = 0;
+      renderFigure1();
+    });
   }
 
   document.querySelectorAll('.model-btn').forEach((btn) => {
@@ -662,7 +728,7 @@
   if (overlapSlider) {
     overlapSlider.addEventListener('input', (e) => {
       overlapPct = Number(e.target.value);
-      renderFigure1();
+      scheduleFigure1();
     });
   }
 
@@ -772,6 +838,45 @@
     return map[key];
   }
 
+    const tab1Refs = (function initTab1SVG() {
+      const svg = document.getElementById('svg-posteriors');
+      if (!svg) return null;
+      const W = 380, H = 190;
+      const padL = 24, padR = 16, padT = 24, padB = 28;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const xMin = 1.8, xMax = 6.6;
+      const sx = (v) => padL + ((v - xMin) / (xMax - xMin)) * pw;
+      const maxPdf = 1 / (0.16 * Math.sqrt(2 * Math.PI));
+      const sy = (d) => padT + ph - (d / maxPdf) * (ph * 0.9);
+
+      svg.innerHTML = `
+        <text x="${padL}" y="16" font-size="12" fill="var(--muted-foreground)">Posterior Density (Uncertainty: SATE ≤ MATE ≤ PATE)</text>
+        ${[2.5, 3.5, 4.2, 5.0, 6.0].map((xv) => `
+          <line x1="${sx(xv).toFixed(1)}" y1="${padT}" x2="${sx(xv).toFixed(1)}" y2="${padT + ph}" stroke="var(--card-border)" stroke-dasharray="2,2" />
+          <text x="${sx(xv).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${xv.toFixed(1)}</text>
+        `).join('')}
+        <path id="post-pate" fill="none" stroke="var(--chart-2)" stroke-dasharray="4,2" />
+        <path id="post-mate" fill="none" stroke="var(--chart-1)" />
+        <path id="post-sate" fill="var(--chart-3)" fill-opacity="0.14" stroke="var(--chart-3)" />
+        <line x1="${padL}" y1="${padT + ph}" x2="${W - padR}" y2="${padT + ph}" stroke="var(--border)" />
+        <g transform="translate(${W - 148}, ${padT + 8})">
+          <line x1="0" y1="6" x2="16" y2="6" stroke="var(--chart-3)" stroke-width="2.4" />
+          <text x="22" y="10" font-size="12" fill="var(--foreground)">SATE (ρ-sensitive)</text>
+          <line x1="0" y1="24" x2="16" y2="24" stroke="var(--chart-1)" stroke-width="2.2" />
+          <text x="22" y="28" font-size="12" fill="var(--foreground)">MATE (fixed X)</text>
+          <line x1="0" y1="42" x2="16" y2="42" stroke="var(--chart-2)" stroke-width="2" stroke-dasharray="4,2" />
+          <text x="22" y="46" font-size="12" fill="var(--foreground)">PATE (widest)</text>
+        </g>
+      `;
+      return {
+        xMin, xMax, sx, sy,
+        pPate: document.getElementById('post-pate'),
+        pMate: document.getElementById('post-mate'),
+        pSate: document.getElementById('post-sate')
+      };
+    })();
+
+  let lastTab1Estimand = '';
   function renderTab1() {
     const tbody = document.getElementById('science-tbody');
     if (!tbody) return;
@@ -800,27 +905,22 @@
       })
       .join('');
 
-    const info = getEstInfo(activeEstimand);
-    const estBox = document.getElementById('estimand-box');
-    if (estBox && info) {
-      estBox.innerHTML = `<div style="font-weight:600; margin-bottom:0.25rem">${info.title}</div><p class="muted" style="font-size:0.82rem">${info.body}</p>`;
+    if (activeEstimand !== lastTab1Estimand) {
+      lastTab1Estimand = activeEstimand;
+      const info = getEstInfo(activeEstimand);
+      const estBox = document.getElementById('estimand-box');
+      if (estBox && info) {
+        estBox.innerHTML = `<div style="font-weight:600; margin-bottom:0.25rem">${info.title}</div><p class="muted" style="font-size:0.82rem">${info.body}</p>`;
+      }
     }
 
-    const svg = document.getElementById('svg-posteriors');
-    if (!svg) return;
+    if (!tab1Refs) return;
+    const { xMin, xMax, sx, sy, pPate, pMate, pSate } = tab1Refs;
 
     const sdSate = Math.max(0.16, 0.42 * Math.sqrt(Math.max(0.08, 1 - 0.82 * rhoVal)));
     const sdMate = 0.48;
     const sdPate = 0.66;
     const mean = 4.2;
-
-    const W = 380, H = 190;
-    const padL = 24, padR = 16, padT = 24, padB = 28;
-    const pw = W - padL - padR, ph = H - padT - padB;
-    const xMin = 1.8, xMax = 6.6;
-    const sx = (v) => padL + ((v - xMin) / (xMax - xMin)) * pw;
-    const maxPdf = 1 / (0.16 * Math.sqrt(2 * Math.PI));
-    const sy = (d) => padT + ph - (d / maxPdf) * (ph * 0.9);
 
     function curvePath(mu, sd) {
       const pts = [];
@@ -832,29 +932,12 @@
       return pts.join(' ');
     }
 
-    const swSate = activeEstimand === 'SATE' ? 2.8 : 1.6;
-    const swMate = activeEstimand === 'MATE' || activeEstimand === 'CATE' ? 2.8 : 1.6;
-    const swPate = activeEstimand === 'PATE' ? 2.8 : 1.6;
-
-    svg.innerHTML = `
-      <text x="${padL}" y="16" font-size="12" fill="var(--muted-foreground)">Posterior Density (Uncertainty: SATE ≤ MATE ≤ PATE)</text>
-      ${[2.5, 3.5, 4.2, 5.0, 6.0].map((xv) => `
-        <line x1="${sx(xv).toFixed(1)}" y1="${padT}" x2="${sx(xv).toFixed(1)}" y2="${padT + ph}" stroke="var(--card-border)" stroke-dasharray="2,2" />
-        <text x="${sx(xv).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${xv.toFixed(1)}</text>
-      `).join('')}
-      <path d="${curvePath(mean, sdPate)}" fill="none" stroke="var(--chart-2)" stroke-width="${swPate}" stroke-dasharray="4,2" />
-      <path d="${curvePath(mean, sdMate)}" fill="none" stroke="var(--chart-1)" stroke-width="${swMate}" />
-      <path d="${curvePath(mean, sdSate)}" fill="var(--chart-3)" fill-opacity="0.14" stroke="var(--chart-3)" stroke-width="${swSate}" />
-      <line x1="${padL}" y1="${padT + ph}" x2="${W - padR}" y2="${padT + ph}" stroke="var(--border)" />
-      <g transform="translate(${W - 148}, ${padT + 8})">
-        <line x1="0" y1="6" x2="16" y2="6" stroke="var(--chart-3)" stroke-width="2.4" />
-        <text x="22" y="10" font-size="12" fill="var(--foreground)">SATE (ρ-sensitive)</text>
-        <line x1="0" y1="24" x2="16" y2="24" stroke="var(--chart-1)" stroke-width="2.2" />
-        <text x="22" y="28" font-size="12" fill="var(--foreground)">MATE (fixed X)</text>
-        <line x1="0" y1="42" x2="16" y2="42" stroke="var(--chart-2)" stroke-width="2" stroke-dasharray="4,2" />
-        <text x="22" y="46" font-size="12" fill="var(--foreground)">PATE (widest)</text>
-      </g>
-    `;
+    pPate.setAttribute('d', curvePath(mean, sdPate));
+    pPate.setAttribute('stroke-width', activeEstimand === 'PATE' ? '2.8' : '1.6');
+    pMate.setAttribute('d', curvePath(mean, sdMate));
+    pMate.setAttribute('stroke-width', activeEstimand === 'MATE' || activeEstimand === 'CATE' ? '2.8' : '1.6');
+    pSate.setAttribute('d', curvePath(mean, sdSate));
+    pSate.setAttribute('stroke-width', activeEstimand === 'SATE' ? '2.8' : '1.6');
   }
 
   document.querySelectorAll('.est-btn').forEach((btn) => {
