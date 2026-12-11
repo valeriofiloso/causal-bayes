@@ -90,43 +90,41 @@
       </div>
     </section>
 
-    <!-- NEW SECTION: INTERACTIVE 6-LANE VISUAL CONCEPT MAP & FORMULA DECODER -->
-    <section id="concept-map" class="card" style="display:grid; gap:1.1rem">
+    <!-- NEW SECTION: INTERACTIVE 6-CHAPTER CONCEPT ATLAS & 3-COLUMN RELATIONSHIP FLOW -->
+    <section id="concept-map" class="card" style="display:grid; gap:1.05rem">
       <div>
-        <p class="eyebrow">Zero-Jargon Visual Knowledge Graph · All 32 Terms &amp; Formulas</p>
-        <h2>Complete Visual Map of Terms &amp; How They Relate</h2>
+        <p class="eyebrow">Zero-Jargon Visual Atlas · All 32 Terms &amp; Formulas</p>
+        <h2>Complete Map of Terms &amp; How They Relate</h2>
         <p class="muted" style="font-size:0.89rem">
-          Click any node on the 6-lane map—or step through the <strong>8-Step Beginner Path</strong>—to light up what each concept <em>builds on</em> (blue arrows) and what it <em>unlocks, traps, or fixes</em> (green arrows), with a plain-English explanation and visual symbol breakdown right below.
+          Select any tile across the 6 chapters—or step through the <strong>8-Step Beginner Walkthrough</strong>—to highlight its prerequisites and consequences at a glance and inspect its plain-English breakdown below.
         </p>
       </div>
 
       <div class="concept-toolbar">
         <div class="tour-bar" aria-label="Beginner 8-step guided path">
-          <strong style="font-size:0.8rem">Beginner 8-Step Path:</strong>
-          <button type="button" id="tour-prev" class="tour-step-btn" aria-label="Previous beginner step">← Prev</button>
-          <button type="button" id="tour-next" class="tour-step-btn" aria-label="Next beginner step">Next →</button>
-          <div id="tour-steps" style="display:flex; flex-wrap:wrap; gap:0.3rem"></div>
+          <strong>Beginner Tour:</strong>
+          <button type="button" id="tour-prev" class="tour-nav-btn" aria-label="Previous beginner step">← Prev</button>
+          <div id="tour-steps" style="display:inline-flex; gap:0.25rem"></div>
+          <button type="button" id="tour-next" class="tour-nav-btn" aria-label="Next beginner step">Next →</button>
         </div>
 
-        <search>
+        <search class="concept-search-wrap">
           <label for="concept-search" class="sr-only">Filter concepts or symbols</label>
-          <input type="search" id="concept-search" class="concept-search-input" placeholder="Search symbol or term (e.g. τ, ρ, e(X), SUTVA, BART, BMA, IV)…" />
+          <input type="search" id="concept-search" class="concept-search-input" placeholder="Search any term or symbol (e.g. τ, ρ, e(X), SUTVA, BART, BMA)…" />
         </search>
       </div>
 
       <div class="map-legend">
-        <span><strong style="color:var(--primary)">● Selected Concept</strong></span>
-        <span><strong style="color:var(--chart-1)">← Blue Arrow:</strong> Builds on (Prerequisite)</span>
-        <span><strong style="color:var(--success)">→ Green Arrow:</strong> Leads to / Fixes / Warns against</span>
-        <span class="muted">(Scroll horizontally on small screens to view all 6 lanes)</span>
+        <span><strong style="color:var(--primary)">■ Selected Term</strong></span>
+        <span><strong style="color:var(--chart-1)">← Blue Border:</strong> Builds on (Prerequisite)</span>
+        <span><strong style="color:var(--success)">→ Green Border:</strong> Leads to / Fixes / Warns</span>
       </div>
 
-      <div class="map-scroll-box">
-        <svg id="svg-concept-map" viewBox="0 0 1010 462" class="concept-map-svg" role="region" aria-label="Interactive 6-lane concept graph of Bayesian causal inference"></svg>
-      </div>
+      <!-- 6-Column Clean HTML Atlas (Zero crossing lines or text overflow) -->
+      <div id="atlas-grid" class="atlas-grid" role="region" aria-label="6-chapter map of 32 Bayesian causal inference concepts"></div>
 
-      <!-- Docked Plain-English & Visual Formula Decoder Inspector -->
-      <div id="map-inspector" class="subcard"></div>
+      <!-- 3-Column Focused Relationship Flow (Prerequisites -> Selected Spotlight -> Leads To) -->
+      <div id="map-inspector" class="flow-stage" aria-live="polite"></div>
     </section>
 
     <!-- SECTION 1: INTERACTIVE FIGURE 1 SANDBOX -->
@@ -294,8 +292,8 @@
               </div>
 
               <div class="grid-2">
-                <div class="subcard" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem">
-                  <svg id="svg-factorization" viewBox="0 0 460 205" class="chart-svg" role="img" aria-label="Likelihood factorization diagram"></svg>
+                <div class="subcard" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.85rem">
+                  <div id="factorization-visual"></div>
                   <div id="ric-control" class="hidden" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.82rem">
                     <label for="dim-slider" class="muted">Candidate controls <code>p</code> (e.g., <button type="button" class="term-btn" data-term="ric-bma">BMA</button> / LASSO):</label>
                     <input id="dim-slider" type="range" min="3" max="150" value="80" />
@@ -365,7 +363,7 @@
                       <button type="button" data-tmode="gcomp" aria-pressed="false" class="tmode-btn pill-btn">Bayesian g-Computation</button>
                     </div>
                   </div>
-                  <svg id="svg-time" viewBox="0 0 500 148" class="chart-svg" role="img" aria-label="Sequential treatment and intermediate confounder DAG"></svg>
+                  <svg id="svg-time" viewBox="0 0 580 154" class="chart-svg" role="img" aria-label="Sequential treatment and intermediate confounder DAG"></svg>
                   <div id="time-explain" class="card" style="padding:0.8rem; font-size:0.84rem"></div>
                 </div>
               </div>
@@ -487,50 +485,39 @@
         </p>
       </div>
 
-      <!-- Visual Architecture Map SVG -->
-      <svg viewBox="0 0 820 140" class="chart-svg" role="img" aria-label="Flowchart of Sections 1 through 8 of Li, Ding and Mealli 2023">
-        <g font-size="12" text-anchor="middle">
-          <rect x="12" y="34" width="128" height="72" rx="8" fill="var(--surface-alt)" stroke="var(--border)" />
-          <text x="76" y="59" font-weight="700" fill="var(--foreground)">§1–2 Foundations</text>
-          <text x="76" y="77" fill="var(--muted-foreground)">Potential Outcomes</text>
-          <text x="76" y="93" fill="var(--muted-foreground)">&amp; Ignorability</text>
-
-          <line x1="140" y1="70" x2="164" y2="70" stroke="var(--primary)" stroke-width="1.8" />
-          <polygon points="168,70 161,66 161,74" fill="var(--primary)" />
-
-          <rect x="168" y="34" width="138" height="72" rx="8" fill="var(--surface-alt)" stroke="var(--chart-1)" stroke-width="1.6" />
-          <text x="237" y="59" font-weight="700" fill="var(--foreground)">§3 Missing Data</text>
-          <text x="237" y="77" fill="var(--muted-foreground)">SATE / MATE / PATE</text>
-          <text x="237" y="93" fill="var(--muted-foreground)">&amp; Continuum of ρ</text>
-
-          <line x1="306" y1="54" x2="334" y2="38" stroke="var(--primary)" stroke-width="1.6" />
-          <line x1="306" y1="86" x2="334" y2="102" stroke="var(--primary)" stroke-width="1.6" />
-
-          <rect x="336" y="10" width="154" height="54" rx="8" fill="var(--surface-alt)" stroke="var(--chart-3)" stroke-width="1.6" />
-          <text x="413" y="33" font-weight="700" fill="var(--foreground)">§4 Outcome Priors</text>
-          <text x="413" y="50" fill="var(--muted-foreground)">BART, GP &amp; High-D RIC</text>
-
-          <rect x="336" y="76" width="154" height="54" rx="8" fill="var(--surface-alt)" stroke="var(--chart-2)" stroke-width="1.6" />
-          <text x="413" y="99" font-weight="700" fill="var(--foreground)">§5 Propensity Paradox</text>
-          <text x="413" y="116" fill="var(--muted-foreground)">Feedback vs. BCF Hybrid</text>
-
-          <line x1="490" y1="38" x2="518" y2="62" stroke="var(--primary)" stroke-width="1.6" />
-          <line x1="490" y1="102" x2="518" y2="78" stroke="var(--primary)" stroke-width="1.6" />
-
-          <rect x="520" y="34" width="136" height="72" rx="8" fill="var(--surface-alt)" stroke="var(--border)" />
-          <text x="588" y="59" font-weight="700" fill="var(--foreground)">§6–7 Extensions</text>
-          <text x="588" y="77" fill="var(--muted-foreground)">Sensitivity, IV Strata</text>
-          <text x="588" y="93" fill="var(--muted-foreground)">&amp; Dynamic g-Formula</text>
-
-          <line x1="656" y1="70" x2="680" y2="70" stroke="var(--primary)" stroke-width="1.8" />
-          <polygon points="684,70 677,66 677,74" fill="var(--primary)" />
-
-          <rect x="684" y="34" width="124" height="72" rx="8" fill="var(--secondary)" stroke="var(--primary)" stroke-width="1.8" />
-          <text x="746" y="59" font-weight="700" fill="var(--secondary-foreground)">§8 Verdict</text>
-          <text x="746" y="77" fill="var(--secondary-foreground)">Pragmatic Tool,</text>
-          <text x="746" y="93" fill="var(--secondary-foreground)">Not Dogma</text>
-        </g>
-      </svg>
+      <!-- Clean Responsive HTML Architecture Flow -->
+      <div class="arch-flow" role="region" aria-label="Article section flow from Section 1 to Section 8">
+        <div class="arch-step">
+          <span class="eyebrow" style="margin:0">§1–2 Foundations</span>
+          <strong>Potential Outcomes</strong>
+          <span class="muted"><button type="button" class="term-btn" data-term="potential-outcomes">Yᵢ(1), Yᵢ(0)</button> &amp; <button type="button" class="term-btn" data-term="ignorability">Ignorability</button></span>
+        </div>
+        <div class="arch-step">
+          <span class="eyebrow" style="margin:0">§3 Missing Data</span>
+          <strong>Factorization &amp; Estimands</strong>
+          <span class="muted"><button type="button" class="term-btn" data-term="sate">SATE</button> / <button type="button" class="term-btn" data-term="mate">MATE</button> / <button type="button" class="term-btn" data-term="pate">PATE</button> &amp; <button type="button" class="term-btn term-code" data-term="rho">ρ</button></span>
+        </div>
+        <div class="arch-step">
+          <span class="eyebrow" style="margin:0">§4 Outcome Priors</span>
+          <strong>Flexibility vs. High-D</strong>
+          <span class="muted"><button type="button" class="term-btn" data-term="bart-gp">BART, GP</button> &amp; <button type="button" class="term-btn" data-term="ric-bma">RIC Trap</button></span>
+        </div>
+        <div class="arch-step">
+          <span class="eyebrow" style="margin:0">§5 Propensity Paradox</span>
+          <strong>Design Meets Bayes</strong>
+          <span class="muted"><button type="button" class="term-btn" data-term="model-feedback">Feedback</button> vs. <button type="button" class="term-btn" data-term="bcf">BCF Hybrid</button></span>
+        </div>
+        <div class="arch-step">
+          <span class="eyebrow" style="margin:0">§6–7 Extensions</span>
+          <strong>Beyond Ignorability</strong>
+          <span class="muted"><button type="button" class="term-btn" data-term="evalue">E-Value</button>, <button type="button" class="term-btn" data-term="principal-strata">IV Strata</button> &amp; <button type="button" class="term-btn" data-term="time-varying-g">g-Formula</button></span>
+        </div>
+        <div class="arch-step" style="background:var(--secondary); border-color:var(--primary)">
+          <span class="eyebrow" style="margin:0; color:var(--secondary-foreground)">§8 Verdict</span>
+          <strong style="color:var(--secondary-foreground)">Tool, Not Dogma</strong>
+          <span style="color:var(--secondary-foreground); opacity:0.9">Pragmatic quasi-Bayes wins</span>
+        </div>
+      </div>
 
       <!-- Responsive Reading Table -->
       <div tabindex="0" role="region" aria-labelledby="protocol-caption" class="table-wrapper">

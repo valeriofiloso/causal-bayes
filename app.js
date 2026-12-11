@@ -156,7 +156,7 @@
                 ${tourIdx !== -1 ? `<span class="badge">Beginner Step ${tourIdx + 1}/8</span>` : ''}
               </div>
               <h2 id="drawer-title" style="font-size:1.08rem; margin:0">${node.title}</h2>
-              <div class="mono muted" style="font-size:0.82rem; margin-top:0.2rem">${node.symbol}</div>
+              <div class="formula-banner" style="margin-top:0.45rem">${node.symbol}</div>
             </div>
             <button type="button" id="drawer-close-btn" class="drawer-close" aria-label="Close definition panel">✕ Close</button>
           </div>
@@ -188,213 +188,146 @@
           </div>
 
           <button type="button" id="jump-to-map-btn" class="pill-btn" style="text-align:center; font-weight:600; border-color:var(--primary); color:var(--primary)">
-            Locate “${node.label}” on Full Visual Concept Map ↓
+            Locate “${node.label}” in Full Concept Atlas ↑
           </button>
         </div>
       `;
     }
 
-    /* Spacious 2-column card docked below the Visual Concept Map */
+    /* 3-Column Focused Relationship Flow Stage (Zero crossing lines) */
+    const leftCards = incoming.length
+      ? incoming
+          .map(
+            (rel) => `
+          <button type="button" class="flow-link-card" data-select-concept="${rel.node.id}" data-keep-drawer="0">
+            <span class="flow-link-verb" style="color:var(--chart-1)">← ${rel.verb}</span>
+            <span class="flow-link-title">${rel.node.label}</span>
+            <span class="mono muted" style="font-size:0.74rem">${rel.node.shortSym || rel.node.symbol}</span>
+          </button>
+        `
+          )
+          .join('')
+      : '<div class="subcard muted" style="font-size:0.8rem">Foundational starting block—no prior concept required.</div>';
+
+    const rightCards = outgoing.length
+      ? outgoing
+          .map(
+            (rel) => `
+          <button type="button" class="flow-link-card" data-select-concept="${rel.node.id}" data-keep-drawer="0">
+            <span class="flow-link-verb" style="color:var(--success)">${rel.verb} →</span>
+            <span class="flow-link-title">${rel.node.label}</span>
+            <span class="mono muted" style="font-size:0.74rem">${rel.node.shortSym || rel.node.symbol}</span>
+          </button>
+        `
+          )
+          .join('')
+      : '<div class="subcard muted" style="font-size:0.8rem">Synthesis / endpoint concept—applies the upstream ideas.</div>';
+
     return `
-      <div class="grid-2" style="align-items:start">
-        <div style="display:grid; gap:0.8rem">
-          <div>
-            <div style="display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin-bottom:0.35rem">
-              <span class="badge" style="border-color:var(${lane.colorVar}); color:var(${lane.colorVar}); background:transparent">${lane.title}</span>
-              <span class="badge mono">${node.section}</span>
-              ${tourIdx !== -1 ? `<span class="badge">Beginner Tour Step ${tourIdx + 1} of 8</span>` : ''}
-            </div>
-            <h3 style="font-size:1.1rem; margin-bottom:0.15rem">${node.title}</h3>
-            <div class="mono muted" style="font-size:0.83rem">${node.symbol}</div>
-          </div>
+      <div class="flow-side-col">
+        <p class="eyebrow" style="margin:0; color:var(--chart-1)">← Builds On (${incoming.length})</p>
+        ${leftCards}
+      </div>
 
-          <div class="card" style="padding:0.85rem">
-            <p class="eyebrow">In Plain English (Zero Jargon)</p>
-            <p style="font-size:0.88rem">${node.plain}</p>
+      <div class="flow-spotlight">
+        <div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin-bottom:0.4rem">
+            <span class="badge" style="border-color:var(${lane.colorVar}); color:var(${lane.colorVar}); background:transparent">${lane.title}</span>
+            <span class="badge mono">${node.section}</span>
+            ${tourIdx !== -1 ? `<span class="badge">Beginner Tour Step ${tourIdx + 1} of 8</span>` : ''}
           </div>
-
-          <div class="card" style="padding:0.85rem">
-            <p class="eyebrow">Concrete Economics / Policy Example</p>
-            <p class="muted" style="font-size:0.84rem">${node.example}</p>
-          </div>
+          <h3 style="font-size:1.12rem; margin-bottom:0.35rem">${node.title}</h3>
+          <div class="formula-banner">${node.symbol}</div>
         </div>
 
-        <div style="display:grid; gap:0.85rem">
-          <div>
-            <p class="eyebrow">Visual Symbol &amp; Formula Breakdown</p>
-            <div class="decoder-list">${partsHTML}</div>
-          </div>
-
-          <div class="card" style="padding:0.85rem; display:grid; gap:0.65rem">
-            <div>
-              <p class="eyebrow" style="margin:0">← Builds On (Click to Jump)</p>
-              <div class="rel-chip-group">${inChips}</div>
-            </div>
-            <div>
-              <p class="eyebrow" style="margin:0">→ Leads To / Fixes / Warns Against</p>
-              <div class="rel-chip-group">${outChips}</div>
-            </div>
-          </div>
+        <div class="subcard">
+          <p class="eyebrow">In Plain English (Zero Jargon)</p>
+          <p style="font-size:0.88rem">${node.plain}</p>
         </div>
+
+        <div>
+          <p class="eyebrow">Symbol-by-Symbol Visual Breakdown</p>
+          <div class="decoder-list">${partsHTML}</div>
+        </div>
+
+        <div class="subcard">
+          <p class="eyebrow">Concrete Economics / Policy Example</p>
+          <p class="muted" style="font-size:0.84rem">${node.example}</p>
+        </div>
+      </div>
+
+      <div class="flow-side-col">
+        <p class="eyebrow" style="margin:0; color:var(--success)">Leads To / Fixes / Traps → (${outgoing.length})</p>
+        ${rightCards}
       </div>
     `;
   }
 
   function renderConceptMap() {
-    const svg = document.getElementById('svg-concept-map');
+    const atlas = document.getElementById('atlas-grid');
     const inspector = document.getElementById('map-inspector');
-    if (!svg || !inspector || !CG) return;
-
-    const colW = 166;
-    const nodeW = 146;
-    const nodeH = 54;
-    const padX = 14;
-    const topY = 48;
-    const rowGap = 68;
-
-    const pos = {};
-    CG.NODES.forEach((n) => {
-      const x = padX + n.lane * colW;
-      const y = topY + n.row * rowGap;
-      pos[n.id] = { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2 };
-    });
+    if (!atlas || !inspector || !CG) return;
 
     const { incoming, outgoing } = getNeighbors(activeConceptId);
-    const inIds = new Set(incoming.map((r) => r.node.id));
-    const outIds = new Set(outgoing.map((r) => r.node.id));
+    const inMap = new Map(incoming.map((r) => [r.node.id, r.verb]));
+    const outMap = new Map(outgoing.map((r) => [r.node.id, r.verb]));
 
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch = (n) =>
       !q ||
       n.label.toLowerCase().includes(q) ||
+      (n.shortSym && n.shortSym.toLowerCase().includes(q)) ||
       n.symbol.toLowerCase().includes(q) ||
       n.title.toLowerCase().includes(q) ||
       n.plain.toLowerCase().includes(q);
 
-    /* Lane headers */
-    const headersSVG = CG.LANES.map((lane) => {
-      const x = padX + lane.id * colW;
-      return `
-        <g>
-          <rect x="${x}" y="8" width="${nodeW}" height="26" rx="6" fill="var(--surface-alt)" stroke="var(${lane.colorVar})" stroke-opacity="0.55" />
-          <text x="${x + nodeW / 2}" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">${lane.short}</text>
-        </g>
-      `;
-    }).join('');
+    atlas.innerHTML = CG.LANES.map((lane) => {
+      const laneNodes = CG.NODES.filter((n) => n.lane === lane.id).sort((a, b) => a.row - b.row);
+      const tilesHTML = laneNodes
+        .map((n) => {
+          const isSelected = n.id === activeConceptId;
+          const isIn = inMap.has(n.id);
+          const isOut = outMap.has(n.id);
+          const hit = matchesSearch(n);
 
-    /* Directed Bezier edges */
-    const edgesSVG = CG.EDGES.map((e) => {
-      const a = pos[e.from];
-      const b = pos[e.to];
-      if (!a || !b) return '';
+          const classes = ['atlas-tile'];
+          if (isSelected) classes.push('is-selected');
+          else if (isIn) classes.push('is-prereq');
+          else if (isOut) classes.push('is-next');
 
-      const isIn = e.to === activeConceptId;
-      const isOut = e.from === activeConceptId;
-      const isActiveEdge = isIn || isOut;
+          if (q && !hit) classes.push('is-dimmed');
+          else if (!q && !isSelected && !isIn && !isOut) classes.push('is-dimmed');
 
-      let x1, y1, x2, y2, pathD;
-      if (a.x === b.x) {
-        /* Same lane vertical/arc connection */
-        x1 = a.x + nodeW;
-        y1 = a.cy;
-        x2 = b.x + nodeW;
-        y2 = b.cy;
-        const bulge = 18;
-        pathD = `M ${x1} ${y1} C ${x1 + bulge} ${y1}, ${x2 + bulge} ${y2}, ${x2} ${y2}`;
-      } else if (a.x < b.x) {
-        x1 = a.x + nodeW;
-        y1 = a.cy;
-        x2 = b.x;
-        y2 = b.cy;
-        const midX = (x1 + x2) / 2;
-        pathD = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
-      } else {
-        x1 = a.x;
-        y1 = a.cy;
-        x2 = b.x + nodeW;
-        y2 = b.cy;
-        const midX = (x1 + x2) / 2;
-        pathD = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
-      }
+          let relTag = '';
+          if (isSelected) relTag = '<span class="atlas-tile-rel">● Active</span>';
+          else if (isIn) relTag = `<span class="atlas-tile-rel">← ${inMap.get(n.id)}</span>`;
+          else if (isOut) relTag = `<span class="atlas-tile-rel">→ ${outMap.get(n.id)}</span>`;
 
-      const stroke = isIn ? 'var(--chart-1)' : isOut ? 'var(--success)' : 'var(--border)';
-      const sw = isActiveEdge ? '2.3' : '1.1';
-      const op = q ? (matchesSearch(CG.NODE_MAP[e.from]) && matchesSearch(CG.NODE_MAP[e.to]) ? '0.65' : '0.12') : isActiveEdge ? '0.95' : '0.32';
-      const marker = isIn ? 'url(#arrow-in)' : isOut ? 'url(#arrow-out)' : '';
-
-      return `<path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${op}" ${marker ? `marker-end="${marker}"` : ''} />`;
-    }).join('');
-
-    /* Nodes */
-    const nodesSVG = CG.NODES.map((n) => {
-      const p = pos[n.id];
-      const lane = CG.LANES[n.lane];
-      const isSelected = n.id === activeConceptId;
-      const isIn = inIds.has(n.id);
-      const isOut = outIds.has(n.id);
-      const hit = matchesSearch(n);
-
-      let opacity = '1';
-      if (q) {
-        opacity = hit ? '1' : '0.2';
-      } else if (!isSelected && !isIn && !isOut) {
-        opacity = '0.52';
-      }
-
-      let fill = 'var(--card)';
-      let stroke = `var(${lane.colorVar})`;
-      let sw = '1.3';
-
-      if (isSelected) {
-        fill = 'var(--secondary)';
-        stroke = 'var(--primary)';
-        sw = '2.6';
-      } else if (isIn) {
-        stroke = 'var(--chart-1)';
-        sw = '2.1';
-      } else if (isOut) {
-        stroke = 'var(--success)';
-        sw = '2.1';
-      }
-
-      const badgeTag = isSelected
-        ? '● SELECTED'
-        : isIn
-        ? '← PREREQ'
-        : isOut
-        ? '→ CONNECTS'
-        : '';
+          return `
+            <button type="button" class="${classes.join(' ')}" data-map-node="${n.id}" aria-pressed="${isSelected ? 'true' : 'false'}">
+              <span class="atlas-tile-top">
+                <span class="atlas-tile-label">${n.label}</span>
+                <span class="atlas-tile-sym">${n.shortSym || ''}</span>
+              </span>
+              ${relTag}
+            </button>
+          `;
+        })
+        .join('');
 
       return `
-        <g class="map-node" tabindex="0" role="button" data-map-node="${n.id}" aria-label="${n.title} (${n.symbol})" opacity="${opacity}">
-          <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
-          <text x="${p.cx}" y="${p.y + 21}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">${n.label}</text>
-          <text x="${p.cx}" y="${p.y + 39}" text-anchor="middle" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--muted-foreground)">${
-            badgeTag || n.symbol
-          }</text>
-        </g>
+        <div class="atlas-lane" style="--lane-color: var(${lane.colorVar})">
+          <div class="atlas-lane-header">${lane.short}</div>
+          ${tilesHTML}
+        </div>
       `;
     }).join('');
-
-    svg.innerHTML = `
-      <defs>
-        <marker id="arrow-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--chart-1)" />
-        </marker>
-        <marker id="arrow-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
-        </marker>
-      </defs>
-      ${headersSVG}
-      ${edgesSVG}
-      ${nodesSVG}
-    `;
 
     inspector.innerHTML = buildConceptCardHTML(activeConceptId, false);
 
-    /* Sync Beginner 8-Step Tour buttons */
+    /* Sync Beginner 8-Step Tour number circles */
     const tourIdx = CG.TOUR.indexOf(activeConceptId);
-    document.querySelectorAll('.tour-step-btn').forEach((btn, idx) => {
+    document.querySelectorAll('.tour-dot-btn').forEach((btn, idx) => {
       if (idx === tourIdx) btn.setAttribute('aria-current', 'step');
       else btn.removeAttribute('aria-current');
     });
@@ -491,7 +424,7 @@
   if (tourContainer && CG) {
     tourContainer.innerHTML = CG.TOUR.map((id, idx) => {
       const n = CG.NODE_MAP[id];
-      return `<button type="button" class="tour-step-btn" data-tour-idx="${idx}">${idx + 1}. ${n.label}</button>`;
+      return `<button type="button" class="tour-dot-btn" data-tour-idx="${idx}" title="Step ${idx + 1}: ${n.title}" aria-label="Step ${idx + 1}: ${n.label}">${idx + 1}</button>`;
     }).join('');
 
     tourContainer.addEventListener('click', (e) => {
@@ -913,7 +846,7 @@
       <path d="${curvePath(mean, sdMate)}" fill="none" stroke="var(--chart-1)" stroke-width="${swMate}" />
       <path d="${curvePath(mean, sdSate)}" fill="var(--chart-3)" fill-opacity="0.14" stroke="var(--chart-3)" stroke-width="${swSate}" />
       <line x1="${padL}" y1="${padT + ph}" x2="${W - padR}" y2="${padT + ph}" stroke="var(--border)" />
-      <g transform="translate(${W - 135}, ${padT + 8})">
+      <g transform="translate(${W - 148}, ${padT + 8})">
         <line x1="0" y1="6" x2="16" y2="6" stroke="var(--chart-3)" stroke-width="2.4" />
         <text x="22" y="10" font-size="12" fill="var(--foreground)">SATE (ρ-sensitive)</text>
         <line x1="0" y1="24" x2="16" y2="24" stroke="var(--chart-1)" stroke-width="2.2" />
@@ -1024,60 +957,45 @@
       `;
     }
 
-    const svg = document.getElementById('svg-factorization');
-    if (!svg) return;
+    const fbox = document.getElementById('factorization-visual');
+    if (!fbox) return;
 
-    const zOpacity = activeRegime === 'orthodox' ? '0.38' : '1';
-    const zStroke = activeRegime === 'orthodox' ? 'var(--border)' : 'var(--chart-2)';
+    const zOpacity = activeRegime === 'orthodox' ? '0.45' : '1';
+    const zBorder = activeRegime === 'orthodox' ? 'var(--border)' : 'var(--chart-2)';
 
-    let arrowBlock = '';
+    let bridgeHTML = '';
     if (activeRegime === 'orthodox') {
-      arrowBlock = `
-        <text x="230" y="104" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">✕ Drops out under θ_Z ⊥ θ_Y</text>
-        <line x1="184" y1="115" x2="276" y2="115" stroke="var(--border)" stroke-dasharray="4,4" stroke-width="1.6" />
-      `;
+      bridgeHTML = `<div class="fact-bridge muted"><strong>✕ Ignored</strong><br/>Drops out under ${T('prior-independence', 'θ_Z ⊥ θ_Y', true)}</div>`;
     } else if (activeRegime === 'ric') {
-      arrowBlock = `
-        <text x="230" y="100" text-anchor="middle" font-size="12" fill="var(--error)">⚠ Shrinkage drops confounders!</text>
-        <line x1="184" y1="115" x2="276" y2="115" stroke="var(--error)" stroke-dasharray="3,3" stroke-width="2" />
-      `;
+      bridgeHTML = `<div class="fact-bridge" style="border-color:var(--error); color:var(--error)"><strong>⚠ ${T('ric-bma', 'RIC Trap')}</strong><br/>Shrinkage drops confounders strong in Z!</div>`;
     } else if (activeRegime === 'feedback') {
-      arrowBlock = `
-        <line x1="184" y1="106" x2="272" y2="106" stroke="var(--chart-2)" stroke-width="2" />
-        <polygon points="276,106 268,101 268,111" fill="var(--chart-2)" />
-        <line x1="276" y1="126" x2="188" y2="126" stroke="var(--warning)" stroke-width="2.2" />
-        <polygon points="184,126 192,121 192,131" fill="var(--warning)" />
-        <text x="230" y="95" text-anchor="middle" font-size="12" fill="var(--chart-2)">e(X; θ_Z) enters Y</text>
-        <text x="230" y="146" text-anchor="middle" font-size="12" fill="var(--warning)">⚠ Y misspecification corrupts e(X)</text>
-      `;
+      bridgeHTML = `<div class="fact-bridge" style="border-color:var(--warning); color:var(--warning)"><strong>⇄ ${T('model-feedback', 'Feedback Trap')}</strong><br/>e(X) enters Y, but misspecified Y warps e(X)!</div>`;
     } else {
-      arrowBlock = `
-        <line x1="184" y1="114" x2="270" y2="114" stroke="var(--success)" stroke-width="2.5" />
-        <polygon points="276,114 267,109 267,119" fill="var(--success)" />
-        <line x1="230" y1="98" x2="230" y2="130" stroke="var(--foreground)" stroke-dasharray="3,2" stroke-width="1.6" />
-        <text x="230" y="90" text-anchor="middle" font-size="12" fill="var(--success)">Stage 1 → Stage 2 (Cut Feedback)</text>
-        <text x="230" y="146" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">ê(X) balances X cleanly</text>
-      `;
+      bridgeHTML = `<div class="fact-bridge" style="border-color:var(--success); color:var(--success)"><strong>Stage 1 → Stage 2</strong><br/>${T('propensity-score', 'ê(X)', true)} balances X; feedback cut!</div>`;
     }
 
-    svg.innerHTML = `
-      <text x="14" y="22" font-size="12" font-weight="600" fill="var(--foreground)">Rubin Factorization: Pr(X; θ_X) · Pr(Z | X; θ_Z) · Pr(Y(1), Y(0) | X; θ_Y)</text>
-      <g opacity="${zOpacity}">
-        <rect x="14" y="68" width="168" height="90" rx="8" fill="var(--card)" stroke="${zStroke}" stroke-width="1.8" />
-        <text x="98" y="93" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">Design / Assignment</text>
-        <text x="98" y="113" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Pr(Z = 1 | X; θ_Z)</text>
-        <text x="98" y="133" text-anchor="middle" font-size="12" fill="var(--chart-2)">Propensity e(X)</text>
-      </g>
-      ${arrowBlock}
-      <g>
-        <rect x="278" y="68" width="168" height="90" rx="8" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.8" />
-        <text x="362" y="93" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">Analysis / Outcome</text>
-        <text x="362" y="113" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${
-          activeRegime === 'bcf' ? 'g₁(X, ê(X)) + g₂(X)·Z' : 'Pr(Y(1), Y(0) | X; θ_Y)'
-        }</text>
-        <text x="362" y="133" text-anchor="middle" font-size="12" fill="var(--chart-1)">Posterior of τ</text>
-      </g>
-      <text x="14" y="188" font-size="12" fill="var(--muted-foreground)">Conditioning on empirical X̂ omits Pr(X; θ_X) → yields MATE (τᴹ).</text>
+    fbox.innerHTML = `
+      <div class="mono" style="font-size:0.78rem; font-weight:600; margin-bottom:0.65rem">
+        ${T('prior-independence', 'Rubin Factorization')}: Pr(X; θ_X) · Pr(Z | X; θ_Z) · Pr(Y(1), Y(0) | X; θ_Y)
+      </div>
+      <div class="fact-flow">
+        <div class="fact-box" style="opacity:${zOpacity}; border-color:${zBorder}">
+          <strong>${T('design-stage', 'Design / Assignment')}</strong>
+          <span class="mono muted">Pr(Z = 1 | X; θ_Z)</span>
+          <span style="color:var(--chart-2); font-weight:600">${T('propensity-score', 'Propensity e(X)')}</span>
+        </div>
+        ${bridgeHTML}
+        <div class="fact-box" style="border-color:var(--chart-1)">
+          <strong>Analysis / Outcome</strong>
+          <span class="mono muted">${
+            activeRegime === 'bcf' ? T('bcf', 'g₁(X, ê(X)) + g₂(X)·Z', true) : 'Pr(Y(1), Y(0) | X; θ_Y)'
+          }</span>
+          <span style="color:var(--chart-1); font-weight:600">${T('bayes-posterior', 'Posterior of τ')}</span>
+        </div>
+      </div>
+      <div class="muted" style="font-size:0.78rem; margin-top:0.65rem">
+        Conditioning on observed sample X omits Pr(X; θ_X) → estimates ${T('mate', 'MATE (τᴹ)')}.
+      </div>
     `;
   }
 
@@ -1212,29 +1130,29 @@
 
     svg.innerHTML = `
       <g font-size="12" text-anchor="middle">
-        <rect x="15" y="52" width="68" height="40" rx="6" fill="var(--card)" stroke="var(--border)" />
-        <text x="49" y="76" fill="var(--foreground)">L₀ (Base)</text>
+        <rect x="14" y="54" width="84" height="42" rx="6" fill="var(--card)" stroke="var(--border)" />
+        <text x="56" y="79" fill="var(--foreground)">L₀ (Base)</text>
 
-        <rect x="115" y="52" width="74" height="40" rx="6" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.8" />
-        <text x="152" y="76" font-weight="600" fill="var(--foreground)">Z₁ (Pol 1)</text>
+        <rect x="130" y="54" width="90" height="42" rx="6" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.8" />
+        <text x="175" y="79" font-weight="600" fill="var(--foreground)">Z₁ (Pol 1)</text>
 
-        <rect x="222" y="52" width="80" height="40" rx="6" fill="var(--card)" stroke="${l1Border}" stroke-width="2.2" />
-        <text x="262" y="76" font-weight="600" fill="var(--foreground)">L₁ (Interm)</text>
+        <rect x="252" y="54" width="98" height="42" rx="6" fill="var(--card)" stroke="${l1Border}" stroke-width="2.2" />
+        <text x="301" y="79" font-weight="600" fill="var(--foreground)">L₁ (Interm)</text>
 
-        <rect x="335" y="52" width="74" height="40" rx="6" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.8" />
-        <text x="372" y="76" font-weight="600" fill="var(--foreground)">Z₂ (Pol 2)</text>
+        <rect x="382" y="54" width="90" height="42" rx="6" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.8" />
+        <text x="427" y="79" font-weight="600" fill="var(--foreground)">Z₂ (Pol 2)</text>
 
-        <rect x="436" y="52" width="50" height="40" rx="6" fill="var(--card)" stroke="var(--chart-3)" stroke-width="1.8" />
-        <text x="461" y="76" font-weight="600" fill="var(--foreground)">Y</text>
+        <rect x="504" y="54" width="60" height="42" rx="6" fill="var(--card)" stroke="var(--chart-3)" stroke-width="1.8" />
+        <text x="534" y="79" font-weight="600" fill="var(--foreground)">Y</text>
       </g>
-      <line x1="83" y1="72" x2="113" y2="72" stroke="var(--muted-foreground)" stroke-width="1.5" />
-      <line x1="189" y1="72" x2="220" y2="72" stroke="${z1ToL1}" stroke-width="2" />
-      <line x1="302" y1="72" x2="333" y2="72" stroke="var(--muted-foreground)" stroke-width="1.8" />
-      <line x1="409" y1="72" x2="434" y2="72" stroke="var(--chart-1)" stroke-width="2" />
-      <path d="M 152 52 Q 305 8 458 50" fill="none" stroke="var(--chart-1)" stroke-width="1.6" stroke-dasharray="4,2" />
-      <path d="M 262 92 Q 360 132 458 94" fill="none" stroke="${l1Border}" stroke-width="1.8" />
-      <text x="305" y="21" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Direct path Z₁ → Y</text>
-      <text x="360" y="136" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Confounding + Mediated path L₁ → Y</text>
+      <line x1="98" y1="75" x2="128" y2="75" stroke="var(--muted-foreground)" stroke-width="1.5" />
+      <line x1="220" y1="75" x2="250" y2="75" stroke="${z1ToL1}" stroke-width="2" />
+      <line x1="350" y1="75" x2="380" y2="75" stroke="var(--muted-foreground)" stroke-width="1.8" />
+      <line x1="472" y1="75" x2="502" y2="75" stroke="var(--chart-1)" stroke-width="2" />
+      <path d="M 175 54 Q 354 8 532 52" fill="none" stroke="var(--chart-1)" stroke-width="1.6" stroke-dasharray="4,2" />
+      <path d="M 301 96 Q 418 138 532 98" fill="none" stroke="${l1Border}" stroke-width="1.8" />
+      <text x="354" y="21" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Direct path Z₁ → Y</text>
+      <text x="418" y="142" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Confounding + Mediated path L₁ → Y</text>
     `;
 
     if (activeTMode === 'naive') {
