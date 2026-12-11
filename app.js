@@ -6,6 +6,11 @@
 (function () {
   'use strict';
 
+  /* Helper to generate inline clickable term buttons inside dynamic JS strings */
+  function T(id, label, isCode) {
+    return `<button type="button" class="term-btn${isCode ? ' term-code' : ''}" data-term="${id}">${label}</button>`;
+  }
+
   /* ------------------------------------------------------------------------
      1. TWO-STATE SYSTEM-AWARE COLOR-SCHEME TOGGLE (Modern Web Guidance)
      ------------------------------------------------------------------------ */
@@ -39,14 +44,10 @@
       const sys = getSystemScheme();
 
       if (target === sys) {
-        try {
-          localStorage.removeItem('color-scheme');
-        } catch (_) { /* ignore */ }
+        try { localStorage.removeItem('color-scheme'); } catch (_) {}
         metaScheme.content = 'light dark';
       } else {
-        try {
-          localStorage.setItem('color-scheme', target);
-        } catch (_) { /* ignore */ }
+        try { localStorage.setItem('color-scheme', target); } catch (_) {}
         metaScheme.content = target;
       }
     });
@@ -58,7 +59,6 @@
     });
   }
 
-  /* Range slider progress helper for @supports not (accent-color: auto) */
   function syncRangeProgress(el) {
     const min = Number(el.min || 0);
     const max = Number(el.max || 100);
@@ -73,7 +73,475 @@
   });
 
   /* ------------------------------------------------------------------------
-     2. FIGURE 1 SANDBOX: COVARIATE OVERLAP VS. BAYESIAN PRIORS (EXAMPLE 4.1)
+     2. INTERACTIVE VISUAL CONCEPT MAP & NON-BLOCKING POPOVER DRAWER
+     ------------------------------------------------------------------------ */
+  const CG = window.CAUSAL_CONCEPTS;
+  let activeConceptId = 'potential-outcomes';
+  let searchQuery = '';
+  let lastTriggerEl = null;
+
+  const drawer = document.getElementById('concept-drawer');
+  const hasNativePopover = Object.hasOwn(HTMLElement.prototype, 'popover');
+
+  if (!hasNativePopover) {
+    import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {
+      /* Offline fallback handled gracefully via .fallback-open class below */
+    });
+  }
+
+  function getNeighbors(nodeId) {
+    const incoming = CG.EDGES.filter((e) => e.to === nodeId).map((e) => ({
+      node: CG.NODE_MAP[e.from],
+      verb: e.verb
+    }));
+    const outgoing = CG.EDGES.filter((e) => e.from === nodeId).map((e) => ({
+      node: CG.NODE_MAP[e.to],
+      verb: e.verb
+    }));
+    return { incoming, outgoing };
+  }
+
+  function buildConceptCardHTML(nodeId, forDrawer) {
+    const node = CG.NODE_MAP[nodeId];
+    if (!node) return '';
+    const lane = CG.LANES[node.lane];
+    const { incoming, outgoing } = getNeighbors(nodeId);
+    const tourIdx = CG.TOUR.indexOf(nodeId);
+
+    const partsHTML = node.parts
+      .map(
+        (p) => `
+        <div class="decoder-row">
+          <span class="decoder-token">${p.token}</span>
+          <span>${p.meaning}</span>
+        </div>
+      `
+      )
+      .join('');
+
+    const inChips = incoming.length
+      ? incoming
+          .map(
+            (rel) => `
+          <button type="button" class="rel-chip" data-select-concept="${rel.node.id}" data-keep-drawer="${forDrawer ? '1' : '0'}">
+            <span>← ${rel.node.label}</span>
+            <span class="rel-verb">(${rel.verb})</span>
+          </button>
+        `
+          )
+          .join('')
+      : '<span class="muted" style="font-size:0.78rem">Foundational starting point</span>';
+
+    const outChips = outgoing.length
+      ? outgoing
+          .map(
+            (rel) => `
+          <button type="button" class="rel-chip" data-select-concept="${rel.node.id}" data-keep-drawer="${forDrawer ? '1' : '0'}">
+            <span class="rel-verb">(${rel.verb})</span>
+            <span>${rel.node.label} →</span>
+          </button>
+        `
+          )
+          .join('')
+      : '<span class="muted" style="font-size:0.78rem">Synthesis / endpoint concept</span>';
+
+    if (forDrawer) {
+      return `
+        <div class="drawer-shell">
+          <div class="drawer-header">
+            <div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center; margin-bottom:0.35rem">
+                <span class="badge" style="border-color:var(${lane.colorVar}); color:var(${lane.colorVar}); background:transparent">${lane.short}</span>
+                <span class="badge mono">${node.section}</span>
+                ${tourIdx !== -1 ? `<span class="badge">Beginner Step ${tourIdx + 1}/8</span>` : ''}
+              </div>
+              <h2 id="drawer-title" style="font-size:1.08rem; margin:0">${node.title}</h2>
+              <div class="mono muted" style="font-size:0.82rem; margin-top:0.2rem">${node.symbol}</div>
+            </div>
+            <button type="button" id="drawer-close-btn" class="drawer-close" aria-label="Close definition panel">✕ Close</button>
+          </div>
+
+          <div class="subcard">
+            <p class="eyebrow">Plain-English Meaning</p>
+            <p style="font-size:0.87rem">${node.plain}</p>
+          </div>
+
+          <div>
+            <p class="eyebrow">Visual Formula / Symbol Decoder</p>
+            <div class="decoder-list">${partsHTML}</div>
+          </div>
+
+          <div class="subcard">
+            <p class="eyebrow">Concrete Economics / Policy Example</p>
+            <p class="muted" style="font-size:0.84rem">${node.example}</p>
+          </div>
+
+          <div style="display:grid; gap:0.65rem">
+            <div>
+              <p class="eyebrow" style="margin:0">Builds On (Prerequisites)</p>
+              <div class="rel-chip-group">${inChips}</div>
+            </div>
+            <div>
+              <p class="eyebrow" style="margin:0">Connects To (What It Unlocks / Traps / Fixes)</p>
+              <div class="rel-chip-group">${outChips}</div>
+            </div>
+          </div>
+
+          <button type="button" id="jump-to-map-btn" class="pill-btn" style="text-align:center; font-weight:600; border-color:var(--primary); color:var(--primary)">
+            Locate “${node.label}” on Full Visual Concept Map ↓
+          </button>
+        </div>
+      `;
+    }
+
+    /* Spacious 2-column card docked below the Visual Concept Map */
+    return `
+      <div class="grid-2" style="align-items:start">
+        <div style="display:grid; gap:0.8rem">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin-bottom:0.35rem">
+              <span class="badge" style="border-color:var(${lane.colorVar}); color:var(${lane.colorVar}); background:transparent">${lane.title}</span>
+              <span class="badge mono">${node.section}</span>
+              ${tourIdx !== -1 ? `<span class="badge">Beginner Tour Step ${tourIdx + 1} of 8</span>` : ''}
+            </div>
+            <h3 style="font-size:1.1rem; margin-bottom:0.15rem">${node.title}</h3>
+            <div class="mono muted" style="font-size:0.83rem">${node.symbol}</div>
+          </div>
+
+          <div class="card" style="padding:0.85rem">
+            <p class="eyebrow">In Plain English (Zero Jargon)</p>
+            <p style="font-size:0.88rem">${node.plain}</p>
+          </div>
+
+          <div class="card" style="padding:0.85rem">
+            <p class="eyebrow">Concrete Economics / Policy Example</p>
+            <p class="muted" style="font-size:0.84rem">${node.example}</p>
+          </div>
+        </div>
+
+        <div style="display:grid; gap:0.85rem">
+          <div>
+            <p class="eyebrow">Visual Symbol &amp; Formula Breakdown</p>
+            <div class="decoder-list">${partsHTML}</div>
+          </div>
+
+          <div class="card" style="padding:0.85rem; display:grid; gap:0.65rem">
+            <div>
+              <p class="eyebrow" style="margin:0">← Builds On (Click to Jump)</p>
+              <div class="rel-chip-group">${inChips}</div>
+            </div>
+            <div>
+              <p class="eyebrow" style="margin:0">→ Leads To / Fixes / Warns Against</p>
+              <div class="rel-chip-group">${outChips}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderConceptMap() {
+    const svg = document.getElementById('svg-concept-map');
+    const inspector = document.getElementById('map-inspector');
+    if (!svg || !inspector || !CG) return;
+
+    const colW = 166;
+    const nodeW = 146;
+    const nodeH = 54;
+    const padX = 14;
+    const topY = 48;
+    const rowGap = 68;
+
+    const pos = {};
+    CG.NODES.forEach((n) => {
+      const x = padX + n.lane * colW;
+      const y = topY + n.row * rowGap;
+      pos[n.id] = { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2 };
+    });
+
+    const { incoming, outgoing } = getNeighbors(activeConceptId);
+    const inIds = new Set(incoming.map((r) => r.node.id));
+    const outIds = new Set(outgoing.map((r) => r.node.id));
+
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch = (n) =>
+      !q ||
+      n.label.toLowerCase().includes(q) ||
+      n.symbol.toLowerCase().includes(q) ||
+      n.title.toLowerCase().includes(q) ||
+      n.plain.toLowerCase().includes(q);
+
+    /* Lane headers */
+    const headersSVG = CG.LANES.map((lane) => {
+      const x = padX + lane.id * colW;
+      return `
+        <g>
+          <rect x="${x}" y="8" width="${nodeW}" height="26" rx="6" fill="var(--surface-alt)" stroke="var(${lane.colorVar})" stroke-opacity="0.55" />
+          <text x="${x + nodeW / 2}" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">${lane.short}</text>
+        </g>
+      `;
+    }).join('');
+
+    /* Directed Bezier edges */
+    const edgesSVG = CG.EDGES.map((e) => {
+      const a = pos[e.from];
+      const b = pos[e.to];
+      if (!a || !b) return '';
+
+      const isIn = e.to === activeConceptId;
+      const isOut = e.from === activeConceptId;
+      const isActiveEdge = isIn || isOut;
+
+      let x1, y1, x2, y2, pathD;
+      if (a.x === b.x) {
+        /* Same lane vertical/arc connection */
+        x1 = a.x + nodeW;
+        y1 = a.cy;
+        x2 = b.x + nodeW;
+        y2 = b.cy;
+        const bulge = 18;
+        pathD = `M ${x1} ${y1} C ${x1 + bulge} ${y1}, ${x2 + bulge} ${y2}, ${x2} ${y2}`;
+      } else if (a.x < b.x) {
+        x1 = a.x + nodeW;
+        y1 = a.cy;
+        x2 = b.x;
+        y2 = b.cy;
+        const midX = (x1 + x2) / 2;
+        pathD = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+      } else {
+        x1 = a.x;
+        y1 = a.cy;
+        x2 = b.x + nodeW;
+        y2 = b.cy;
+        const midX = (x1 + x2) / 2;
+        pathD = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+      }
+
+      const stroke = isIn ? 'var(--chart-1)' : isOut ? 'var(--success)' : 'var(--border)';
+      const sw = isActiveEdge ? '2.3' : '1.1';
+      const op = q ? (matchesSearch(CG.NODE_MAP[e.from]) && matchesSearch(CG.NODE_MAP[e.to]) ? '0.65' : '0.12') : isActiveEdge ? '0.95' : '0.32';
+      const marker = isIn ? 'url(#arrow-in)' : isOut ? 'url(#arrow-out)' : '';
+
+      return `<path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${op}" ${marker ? `marker-end="${marker}"` : ''} />`;
+    }).join('');
+
+    /* Nodes */
+    const nodesSVG = CG.NODES.map((n) => {
+      const p = pos[n.id];
+      const lane = CG.LANES[n.lane];
+      const isSelected = n.id === activeConceptId;
+      const isIn = inIds.has(n.id);
+      const isOut = outIds.has(n.id);
+      const hit = matchesSearch(n);
+
+      let opacity = '1';
+      if (q) {
+        opacity = hit ? '1' : '0.2';
+      } else if (!isSelected && !isIn && !isOut) {
+        opacity = '0.52';
+      }
+
+      let fill = 'var(--card)';
+      let stroke = `var(${lane.colorVar})`;
+      let sw = '1.3';
+
+      if (isSelected) {
+        fill = 'var(--secondary)';
+        stroke = 'var(--primary)';
+        sw = '2.6';
+      } else if (isIn) {
+        stroke = 'var(--chart-1)';
+        sw = '2.1';
+      } else if (isOut) {
+        stroke = 'var(--success)';
+        sw = '2.1';
+      }
+
+      const badgeTag = isSelected
+        ? '● SELECTED'
+        : isIn
+        ? '← PREREQ'
+        : isOut
+        ? '→ CONNECTS'
+        : '';
+
+      return `
+        <g class="map-node" tabindex="0" role="button" data-map-node="${n.id}" aria-label="${n.title} (${n.symbol})" opacity="${opacity}">
+          <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+          <text x="${p.cx}" y="${p.y + 21}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">${n.label}</text>
+          <text x="${p.cx}" y="${p.y + 39}" text-anchor="middle" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--muted-foreground)">${
+            badgeTag || n.symbol
+          }</text>
+        </g>
+      `;
+    }).join('');
+
+    svg.innerHTML = `
+      <defs>
+        <marker id="arrow-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--chart-1)" />
+        </marker>
+        <marker id="arrow-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
+        </marker>
+      </defs>
+      ${headersSVG}
+      ${edgesSVG}
+      ${nodesSVG}
+    `;
+
+    inspector.innerHTML = buildConceptCardHTML(activeConceptId, false);
+
+    /* Sync Beginner 8-Step Tour buttons */
+    const tourIdx = CG.TOUR.indexOf(activeConceptId);
+    document.querySelectorAll('.tour-step-btn').forEach((btn, idx) => {
+      if (idx === tourIdx) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+
+  function openConceptDrawer(termId, triggerEl) {
+    if (!CG || !CG.NODE_MAP[termId]) return;
+    activeConceptId = termId;
+    if (triggerEl) lastTriggerEl = triggerEl;
+    renderConceptMap();
+
+    if (!drawer) return;
+    drawer.innerHTML = buildConceptCardHTML(termId, true);
+
+    if (typeof drawer.showPopover === 'function') {
+      if (!drawer.matches(':popover-open')) {
+        drawer.showPopover();
+      }
+    } else {
+      drawer.classList.add('fallback-open');
+    }
+
+    const closeBtn = document.getElementById('drawer-close-btn');
+    if (closeBtn) {
+      closeBtn.focus();
+      closeBtn.addEventListener('click', closeConceptDrawer);
+    }
+
+    const jumpBtn = document.getElementById('jump-to-map-btn');
+    if (jumpBtn) {
+      jumpBtn.addEventListener('click', () => {
+        closeConceptDrawer();
+        const mapSec = document.getElementById('concept-map');
+        if (mapSec) mapSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+
+  function closeConceptDrawer() {
+    if (!drawer) return;
+    if (typeof drawer.hidePopover === 'function' && drawer.matches(':popover-open')) {
+      drawer.hidePopover();
+    }
+    drawer.classList.remove('fallback-open');
+    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+      lastTriggerEl.focus();
+    }
+  }
+
+  /* Global event delegation for all clickable terms, map nodes, and relationship chips */
+  document.addEventListener('click', (e) => {
+    const termTrigger = e.target.closest('[data-term]');
+    if (termTrigger) {
+      e.preventDefault();
+      openConceptDrawer(termTrigger.dataset.term, termTrigger);
+      return;
+    }
+
+    const mapNode = e.target.closest('[data-map-node]');
+    if (mapNode) {
+      activeConceptId = mapNode.dataset.mapNode;
+      renderConceptMap();
+      return;
+    }
+
+    const relChip = e.target.closest('[data-select-concept]');
+    if (relChip) {
+      const nextId = relChip.dataset.selectConcept;
+      const keepDrawer = relChip.dataset.keepDrawer === '1';
+      if (keepDrawer) {
+        openConceptDrawer(nextId, lastTriggerEl);
+      } else {
+        activeConceptId = nextId;
+        renderConceptMap();
+      }
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const mapNode = e.target.closest('[data-map-node]');
+      if (mapNode) {
+        e.preventDefault();
+        activeConceptId = mapNode.dataset.mapNode;
+        renderConceptMap();
+      }
+    } else if (e.key === 'Escape' && drawer && drawer.classList.contains('fallback-open')) {
+      closeConceptDrawer();
+    }
+  });
+
+  /* Tour controls & Search input */
+  const tourContainer = document.getElementById('tour-steps');
+  if (tourContainer && CG) {
+    tourContainer.innerHTML = CG.TOUR.map((id, idx) => {
+      const n = CG.NODE_MAP[id];
+      return `<button type="button" class="tour-step-btn" data-tour-idx="${idx}">${idx + 1}. ${n.label}</button>`;
+    }).join('');
+
+    tourContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tour-idx]');
+      if (!btn) return;
+      activeConceptId = CG.TOUR[Number(btn.dataset.tourIdx)];
+      searchQuery = '';
+      const sInput = document.getElementById('concept-search');
+      if (sInput) sInput.value = '';
+      renderConceptMap();
+    });
+  }
+
+  const prevTour = document.getElementById('tour-prev');
+  const nextTour = document.getElementById('tour-next');
+  if (prevTour && nextTour && CG) {
+    prevTour.addEventListener('click', () => {
+      const idx = CG.TOUR.indexOf(activeConceptId);
+      const nextIdx = idx <= 0 ? CG.TOUR.length - 1 : idx - 1;
+      activeConceptId = CG.TOUR[nextIdx];
+      renderConceptMap();
+    });
+    nextTour.addEventListener('click', () => {
+      const idx = CG.TOUR.indexOf(activeConceptId);
+      const nextIdx = idx === -1 || idx >= CG.TOUR.length - 1 ? 0 : idx + 1;
+      activeConceptId = CG.TOUR[nextIdx];
+      renderConceptMap();
+    });
+  }
+
+  const searchInput = document.getElementById('concept-search');
+  if (searchInput && CG) {
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      const q = searchQuery.trim().toLowerCase();
+      if (q) {
+        const firstHit = CG.NODES.find(
+          (n) =>
+            n.label.toLowerCase().includes(q) ||
+            n.symbol.toLowerCase().includes(q) ||
+            n.title.toLowerCase().includes(q)
+        );
+        if (firstHit) activeConceptId = firstHit.id;
+      }
+      renderConceptMap();
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     3. FIGURE 1 SANDBOX: COVARIATE OVERLAP VS. BAYESIAN PRIORS (EXAMPLE 4.1)
      ------------------------------------------------------------------------ */
   let currentModel = 'bart';
   let overlapPct = 15;
@@ -233,16 +701,16 @@
     if (insight) {
       if (overlapPct >= 70) {
         insight.innerHTML =
-          '<strong>Design stage wins:</strong> With strong covariate overlap (green zone), Linear, BART, and Gaussian Process priors converge to the true CATE (5.0) and sensitivity to prior specification disappears.';
+          `<strong>${T('design-stage', 'Design stage')} wins:</strong> With strong ${T('overlap', 'covariate overlap')} (green zone), Linear, ${T('bart-gp', 'BART')}, and ${T('bart-gp', 'Gaussian Process')} ${T('bayes-posterior', 'priors')} converge to the true ${T('ite-cate', 'CATE')} (5.0) and sensitivity to prior choice disappears.`;
       } else if (currentModel === 'linear') {
         insight.innerHTML =
-          '<strong>Linear prior warning (§4b):</strong> Extrapolates straight lines into non-overlapping tails with razor-thin credible bands—deceptively overconfident if the true outcome surface bends.';
+          `<strong>Linear prior warning (§4b):</strong> Extrapolates straight lines into non-overlapping tails with razor-thin ${T('bayes-posterior', '95% credible bands')}—deceptively overconfident if the true outcome surface bends.`;
       } else if (currentModel === 'bart') {
         insight.innerHTML =
-          '<strong>BART warning (Example 4.1, p. 9):</strong> Tree step-functions flatten outside each arm’s support, yielding biased tail CATE with <em>nearly constant-width</em> error bars—underestimating uncertainty where overlap fails.';
+          `<strong>${T('bart-gp', 'BART')} warning (Example 4.1, p. 9):</strong> Tree step-functions flatten outside each arm’s support, yielding biased tail ${T('ite-cate', 'CATE')} with <em>nearly constant-width</em> ${T('bayes-posterior', 'credible bands')}—underestimating uncertainty where ${T('overlap', 'overlap')} fails.`;
       } else {
         insight.innerHTML =
-          '<strong>Gaussian Process (§4b):</strong> Smooth kernel trades tail reversion for <em>adaptively widening</em> 95% credible intervals wherever one treatment group runs out of observations—honestly flagging lack of overlap.';
+          `<strong>${T('bart-gp', 'Gaussian Process')} (§4b):</strong> Smooth kernel trades tail reversion for <em>adaptively widening</em> ${T('bayes-posterior', '95% credible bands')} wherever one treatment group runs out of observations—honestly flagging lack of ${T('overlap', 'overlap')}.`;
       }
     }
   }
@@ -266,7 +734,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. ACCESSIBLE 5-TAB EXPLORER + FIND-IN-PAGE SYNC + EDGE FADE FALLBACK
+     4. ACCESSIBLE 5-TAB EXPLORER + FIND-IN-PAGE SYNC + EDGE FADE FALLBACK
      ------------------------------------------------------------------------ */
   const tablist = document.getElementById('main-tablist');
   if (tablist) {
@@ -335,7 +803,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. TAB 1: POTENTIAL OUTCOMES SCIENCE TABLE, ESTIMANDS & CORRELATION RHO
+     5. TAB 1: POTENTIAL OUTCOMES SCIENCE TABLE, ESTIMANDS & CORRELATION RHO
      ------------------------------------------------------------------------ */
   let activeEstimand = 'SATE';
   let rhoVal = 0;
@@ -349,24 +817,27 @@
     { id: 6, x: 'High', z: 0, y1: null, y0: 6.3, imp1: 11.4 }
   ];
 
-  const estInfo = {
-    SATE: {
-      title: 'SATE — Sample Average Treatment Effect (τˢ)',
-      body: 'Average of individual effects (1/N)∑[Yᵢ(1) − Yᵢ(0)] in <em>this finite sample</em>. Requires imputing Yᵢᵐⁱˢ via Data Augmentation—so its posterior uncertainty <strong>shrinks as ρ increases</strong>!'
-    },
-    MATE: {
-      title: 'MATE — Mixed Average Treatment Effect (τᴹ)',
-      body: 'Average of expected CATE over observed sample covariates: (1/N)∑ τ(Xᵢ; θ_Y). <strong>What most Bayesian causal papers actually compute!</strong> Avoids modeling P(X) and is invariant to unidentifiable ρ.'
-    },
-    PATE: {
-      title: 'PATE — Population Average Treatment Effect (τᴾ)',
-      body: 'Super-population effect ∫ τ(x; θ_Y) dF(x; θ_X). Has the <strong>widest posterior uncertainty</strong> because uncertainty in P(X) must also be propagated (e.g., via Bayesian bootstrap).'
-    },
-    CATE: {
-      title: 'CATE — Conditional Average Treatment Effect τ(x)',
-      body: 'Subgroup causal effect E[Y(1) − Y(0) | X = x] = μ₁(x) − μ₀(x). Distinct from noisy individual ITE τᵢ! Outcome modeling (BART / BCF) makes CATE natural under Bayes.'
-    }
-  };
+  function getEstInfo(key) {
+    const map = {
+      SATE: {
+        title: `${T('sate', 'SATE — Sample Average Treatment Effect (τˢ)')}`,
+        body: `Average of individual effects ${T('sate', '(1/N)∑[Yᵢ(1) − Yᵢ(0)]', true)} in <em>this exact sample</em>. Requires imputing missing ${T('missing-data', 'Yᵢᵐⁱˢ', true)} via ${T('data-augmentation', 'Data Augmentation')}—so its posterior uncertainty <strong>shrinks as ${T('rho', 'ρ', true)} increases</strong>!`
+      },
+      MATE: {
+        title: `${T('mate', 'MATE — Mixed Average Treatment Effect (τᴹ)')}`,
+        body: `Average of expected ${T('ite-cate', 'CATE')} over observed sample covariates: ${T('mate', '(1/N)∑ τ(Xᵢ; θ_Y)', true)}. <strong>What most Bayesian causal papers actually compute!</strong> Avoids modeling P(X) and does not depend on unidentifiable ${T('rho', 'ρ', true)}.`
+      },
+      PATE: {
+        title: `${T('pate', 'PATE — Population Average Treatment Effect (τᴾ)')}`,
+        body: `Super-population effect ${T('pate', 'E[Y(1) − Y(0)]', true)}. Has the <strong>widest ${T('bayes-posterior', 'posterior')} uncertainty</strong> because variation in covariates ${T('covariates-x', 'X')} must also be propagated (e.g., via the ${T('bayesian-bootstrap', 'Bayesian bootstrap')}).`
+      },
+      CATE: {
+        title: `${T('ite-cate', 'CATE — Conditional Average Treatment Effect τ(x)')}`,
+        body: `Subgroup causal effect ${T('ite-cate', 'μ₁(x) − μ₀(x)', true)} for units sharing traits X = x. Distinct from noisy individual ${T('ite-cate', 'ITE (τᵢ)')}! Flexible priors (${T('bart-gp', 'BART')} / ${T('bcf', 'BCF')}) make CATE natural under Bayes.`
+      }
+    };
+    return map[key];
+  }
 
   function renderTab1() {
     const tbody = document.getElementById('science-tbody');
@@ -377,10 +848,10 @@
         const adjShift = rhoVal * 0.35 * (u.id % 2 === 0 ? -1 : 1);
         const y1Disp = u.y1 !== null
           ? `<strong>${u.y1.toFixed(1)}</strong>`
-          : `<span class="imputed-chip" title="Posterior predictive imputation">? ${(u.imp1 + adjShift).toFixed(1)}</span>`;
+          : `<button type="button" class="term-btn imputed-chip" data-term="missing-data" title="Click to understand missing counterfactual imputation">? ${(u.imp1 + adjShift).toFixed(1)}</button>`;
         const y0Disp = u.y0 !== null
           ? `<strong>${u.y0.toFixed(1)}</strong>`
-          : `<span class="imputed-chip" title="Posterior predictive imputation">? ${(u.imp0 + adjShift).toFixed(1)}</span>`;
+          : `<button type="button" class="term-btn imputed-chip" data-term="missing-data" title="Click to understand missing counterfactual imputation">? ${(u.imp0 + adjShift).toFixed(1)}</button>`;
         const eff = (u.y1 !== null ? u.y1 - (u.imp0 + adjShift) : (u.imp1 + adjShift) - u.y0).toFixed(1);
         const rowStyle = activeEstimand === 'CATE' && u.x === 'High' ? 'style="background: var(--secondary)"' : '';
         return `
@@ -396,9 +867,9 @@
       })
       .join('');
 
-    const info = estInfo[activeEstimand];
+    const info = getEstInfo(activeEstimand);
     const estBox = document.getElementById('estimand-box');
-    if (estBox) {
+    if (estBox && info) {
       estBox.innerHTML = `<div style="font-weight:600; margin-bottom:0.25rem">${info.title}</div><p class="muted" style="font-size:0.82rem">${info.body}</p>`;
     }
 
@@ -474,59 +945,62 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. TAB 2: THE PROPENSITY SCORE PARADOX (4 REGIMES)
+     6. TAB 2: THE PROPENSITY SCORE PARADOX (4 REGIMES)
      ------------------------------------------------------------------------ */
   let activeRegime = 'orthodox';
   let dimP = 80;
 
-  const regimeContent = {
-    orthodox: {
-      badge: 'Textbook Bayes (§3b)',
-      badgeColor: 'var(--chart-1)',
-      title: 'Propensity Score Drops Out Completely',
-      points: [
-        'Under Ignorability + Prior Independence (<code>θ_Z ⊥ θ_Y</code>), <code>Pr(Z | X; θ_Z)</code> separates from <code>Pr(Y | Z, X; θ_Y)</code>.',
-        '<strong>When it works:</strong> Low-dimensional covariates with strong overlap and a flexible, well-specified outcome model.',
-        '<strong>Hidden risk:</strong> Under poor overlap or slight misspecification, pure outcome modeling extrapolates silently.'
-      ]
-    },
-    ric: {
-      badge: 'High-D / BMA Trap (§4b)',
-      badgeColor: 'var(--error)',
-      title: 'Regularization-Induced Confounding (“Prior Dogmatism”)',
-      points: [
-        'With many candidate controls <code>p</code> (BMA, LASSO, spike-and-slab on <code>Y</code> alone), independent priors shrink weak predictors of <code>Y</code>—even if they <em>strongly predict treatment Z</em>!',
-        'Linero (2021) showed Prior Independence acts as a dogmatic prior forcing selection bias toward zero as <code>p</code> grows.',
-        '<strong>Remedy:</strong> Include <code>ê(X)</code> or couple variable-selection priors across <code>Z</code> and <code>Y</code> (§5b).'
-      ]
-    },
-    feedback: {
-      badge: 'Dogmatic Joint-Bayes Trap (§5a)',
-      badgeColor: 'var(--warning)',
-      title: 'The “Model Feedback” Problem (Zigler et al. 2013)',
-      points: [
-        'Putting <code>e(X; θ_Z)</code> inside the outcome model and estimating <code>(θ_Z, θ_Y)</code> <em>jointly</em> via full Bayes backfires when <code>Y</code> is misspecified.',
-        'Outcome residuals leak backward into the posterior of <code>θ_Z</code>, distorting propensity-score balance and biasing causal effects!'
-      ]
-    },
-    bcf: {
-      badge: 'Authors’ Pragmatic Endorsement (§4a, §5a, §8)',
-      badgeColor: 'var(--success)',
-      title: 'Two-Stage Quasi-Bayes & Bayesian Causal Forests (BCF)',
-      points: [
-        'Stage 1 estimates <code>ê(X)</code> using only design data <code>(Z, X)</code> (cutting feedback from <code>Y</code>); Stage 2 plugs <code>ê(X)</code> into the Bayesian outcome model.',
-        '<strong>BCF (Hahn, Murray & Carvalho 2020):</strong> <code>μ(z, x) = g₁(x, ê(x)) + g₂(x)·z</code> with separate BART priors on prognostic baseline <code>g₁</code> and heterogeneous effect <code>g₂</code>.',
-        'Delivers a Bayesian analogue of <strong>double robustness</strong> and benchmark-winning CATE intervals.'
-      ]
-    }
-  };
+  function getRegimeContent(key) {
+    const map = {
+      orthodox: {
+        badge: 'Textbook Bayes (§3b)',
+        badgeColor: 'var(--chart-1)',
+        title: 'Propensity Score Drops Out Completely',
+        points: [
+          `Under ${T('ignorability', 'Ignorability')} + ${T('prior-independence', 'Prior Independence')} (${T('prior-independence', 'θ_Z ⊥ θ_Y', true)}), the assignment term separates cleanly from the outcome ${T('bayes-posterior', 'likelihood')}.`,
+          `<strong>When it works:</strong> Low-dimensional ${T('covariates-x', 'covariates X')} with strong ${T('overlap', 'overlap')} and a flexible outcome surface.`,
+          `<strong>Hidden risk:</strong> Under poor ${T('overlap', 'overlap')} or slight misspecification, pure outcome modeling extrapolates silently.`
+        ]
+      },
+      ric: {
+        badge: 'High-D / BMA Trap (§4b)',
+        badgeColor: 'var(--error)',
+        title: 'Regularization-Induced Confounding (“Prior Dogmatism”)',
+        points: [
+          `With many candidate controls <code>p</code> (in ${T('ric-bma', 'BMA')}, LASSO, or spike-and-slab on Y alone), independent ${T('bayes-posterior', 'priors')} shrink weak predictors of Y—even if they <em>strongly predict ${T('treatment-z', 'treatment Z')}</em>!`,
+          `Linero (2021) proved ${T('prior-independence', 'Prior Independence')} acts as ${T('ric-bma', 'prior dogmatism')} forcing selection bias toward zero as <code>p</code> grows.`,
+          `<strong>Remedy:</strong> Plug in ${T('propensity-score', 'ê(X)', true)} or use ${T('ric-bma', 'dependent priors (ω)')} linking Z and Y inclusion (§5b).`
+        ]
+      },
+      feedback: {
+        badge: 'Dogmatic Joint-Bayes Trap (§5a)',
+        badgeColor: 'var(--warning)',
+        title: 'The “Model Feedback” Problem (Zigler et al. 2013)',
+        points: [
+          `Putting ${T('propensity-score', 'e(X; θ_Z)', true)} inside the outcome equation and estimating <code>(θ_Z, θ_Y)</code> <em>jointly</em> via full Bayes backfires when Y is misspecified.`,
+          `${T('model-feedback', 'Model Feedback')}: outcome residuals leak backward into θ_Z, distorting ${T('propensity-score', 'propensity-score')} balance and biasing causal effects!`
+        ]
+      },
+      bcf: {
+        badge: 'Authors’ Pragmatic Endorsement (§4a, §5a, §8)',
+        badgeColor: 'var(--success)',
+        title: 'Two-Stage Quasi-Bayes & Bayesian Causal Forests (BCF)',
+        points: [
+          `Stage 1 estimates ${T('propensity-score', 'ê(X)', true)} using only ${T('design-stage', 'Design Stage')} data (Z, X) (cutting ${T('model-feedback', 'feedback')}); Stage 2 plugs ê(X) into the Bayesian outcome model.`,
+          `<strong>${T('bcf', 'Bayesian Causal Forest')}:</strong> ${T('bcf', 'μ(z, x) = g₁(x, ê(x)) + g₂(x)·z', true)} with separate ${T('bart-gp', 'BART')} priors on baseline g₁ and heterogeneous ${T('ite-cate', 'CATE')} g₂.`,
+          `Delivers a Bayesian analogue of ${T('ipw-dr', 'double robustness')} and benchmark-winning ${T('ite-cate', 'CATE')} intervals.`
+        ]
+      }
+    };
+    return map[key];
+  }
 
   function renderTab2() {
     const ricCtrl = document.getElementById('ric-control');
     if (ricCtrl) ricCtrl.classList.toggle('hidden', activeRegime !== 'ric');
 
     const detail = document.getElementById('regime-detail');
-    const info = regimeContent[activeRegime];
+    const info = getRegimeContent(activeRegime);
     const ricBias = Math.min(95, Math.round((dimP / 150) * 90));
 
     if (detail && info) {
@@ -540,7 +1014,7 @@
           activeRegime === 'ric'
             ? `<div class="subcard" style="margin-top:0.6rem; font-size:0.8rem">
                  <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem">
-                   <span>Induced Confounding Bias Risk (p=${dimP}):</span>
+                   <span>${T('ric-bma', 'Induced Confounding Bias')} Risk (p=${dimP}):</span>
                    <strong style="color:var(--error)">${ricBias}%</strong>
                  </div>
                  <div class="progress-track"><div class="progress-fill" style="inline-size:${ricBias}%; background:var(--error)"></div></div>
@@ -628,7 +1102,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     6. TAB 3: IV / PRINCIPAL STRATIFICATION & TIME-VARYING TREATMENTS (§7)
+     7. TAB 3: IV / PRINCIPAL STRATIFICATION & TIME-VARYING TREATMENTS (§7)
      ------------------------------------------------------------------------ */
   document.querySelectorAll('.complex-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -664,10 +1138,10 @@
     document.getElementById('iv-at-val').textContent = `${at}%`;
 
     const strata = [
-      { label: 'Compliers U=(1,0)', pct: co, color: 'var(--chart-1)' },
-      { label: 'Always-Takers U=(1,1)', pct: at, color: 'var(--chart-2)' },
-      { label: 'Never-Takers U=(0,0)', pct: nt, color: 'var(--chart-4)' },
-      { label: 'Defiers U=(0,1)', pct: df, color: 'var(--error)' }
+      { label: `${T('principal-strata', 'Compliers U=(1,0)')}`, pct: co, color: 'var(--chart-1)' },
+      { label: `${T('principal-strata', 'Always-Takers U=(1,1)')}`, pct: at, color: 'var(--chart-2)' },
+      { label: `${T('principal-strata', 'Never-Takers U=(0,0)')}`, pct: nt, color: 'var(--chart-4)' },
+      { label: `${T('principal-strata', 'Defiers U=(0,1)')}`, pct: df, color: 'var(--error)' }
     ];
 
     document.getElementById('iv-bars').innerHTML = strata
@@ -687,22 +1161,22 @@
       {
         head: 'Z = 1, W = 1 (Assigned & Took)',
         mix: `Mixture: <strong>Compliers (${co}%)</strong> + <strong>Always-Takers (${at}%)</strong>`,
-        note: 'Bayes imputes latent Uᵢ to disentangle Compliers!'
+        note: `Bayes imputes latent ${T('principal-strata', 'Uᵢ', true)} to disentangle Compliers!`
       },
       {
         head: 'Z = 1, W = 0 (Assigned, Refused)',
         mix: mono ? `Pure: <strong>Never-Takers (${nt}%)</strong>` : `Mixture: Never-Takers (${nt}%) + Defiers (${df}%)`,
-        note: mono ? 'Known stratum under Monotonicity.' : 'Ambiguous without Monotonicity.'
+        note: mono ? `Known stratum under ${T('monotonicity-er', 'Monotonicity')}.` : `Ambiguous without ${T('monotonicity-er', 'Monotonicity')}.`
       },
       {
         head: 'Z = 0, W = 1 (Control, Took Anyway)',
         mix: mono ? `Pure: <strong>Always-Takers (${at}%)</strong>` : `Mixture: Always-Takers (${at}%) + Defiers (${df}%)`,
-        note: mono ? 'Known stratum under Monotonicity.' : 'Ambiguous without Monotonicity.'
+        note: mono ? `Known stratum under ${T('monotonicity-er', 'Monotonicity')}.` : `Ambiguous without ${T('monotonicity-er', 'Monotonicity')}.`
       },
       {
         head: 'Z = 0, W = 0 (Control & Untreated)',
         mix: `Mixture: <strong>Compliers (${co}%)</strong> + <strong>Never-Takers (${nt}%)</strong>`,
-        note: 'Data augmentation imputes latent Uᵢ (Example 7.1).'
+        note: `${T('data-augmentation', 'Data augmentation')} imputes latent ${T('principal-strata', 'Uᵢ', true)} (Example 7.1).`
       }
     ];
 
@@ -765,13 +1239,13 @@
 
     if (activeTMode === 'naive') {
       explain.innerHTML =
-        '<strong style="color:var(--error)">Why Naive Panel Regression Fails:</strong> Conditioning on post-treatment state <code>L₁</code> blocks the indirect causal pathway <code>Z₁ → L₁ → Y</code> (post-treatment bias).';
+        `<strong style="color:var(--error)">Why Naive Panel Regression Fails:</strong> Conditioning on intermediate ${T('time-varying-g', 'time-varying confounder L₁')} blocks the indirect causal pathway <code>Z₁ → L₁ → Y</code> (post-treatment bias).`;
     } else if (activeTMode === 'omit') {
       explain.innerHTML =
-        '<strong style="color:var(--warning)">Why Dropping L₁ Also Fails:</strong> Omitting <code>L₁</code> leaves period-2 treatment <code>Z₂</code> confounded because <code>L₁</code> drives both <code>Z₂</code> and <code>Y</code>.';
+        `<strong style="color:var(--warning)">Why Dropping L₁ Also Fails:</strong> Omitting ${T('time-varying-g', 'L₁', true)} leaves period-2 policy <code>Z₂</code> confounded because L₁ drives both Z₂ and Y.`;
     } else {
       explain.innerHTML =
-        '<strong style="color:var(--success)">Bayesian g-Computation (§7b):</strong> Models <code>Pr(Y | Z₁, Z₂, L₀, L₁)</code> and <code>Pr(L₁ | Z₁, L₀)</code> separately and integrates out <code>L₁</code> across posterior draws via Robins’s g-formula (Eq. 7.2)—using flexible priors to avoid the <strong>g-null paradox</strong>.';
+        `<strong style="color:var(--success)">${T('time-varying-g', 'Bayesian g-Computation')} (§7b):</strong> Models <code>Pr(Y | Z₁, Z₂, L₀, L₁)</code> and <code>Pr(L₁ | Z₁, L₀)</code> separately and averages over posterior draws of L₁ via Robins’s ${T('time-varying-g', 'g-formula')}—using flexible priors to avoid the ${T('g-null-paradox', 'g-null paradox')}.`;
     }
   }
 
@@ -786,7 +1260,7 @@
   });
 
   /* ------------------------------------------------------------------------
-     7. TAB 4: SENSITIVITY E-VALUE CALCULATOR (§6)
+     8. TAB 4: SENSITIVITY E-VALUE CALCULATOR (§6)
      ------------------------------------------------------------------------ */
   function renderEValue() {
     const slider = document.getElementById('rr-slider');
@@ -796,26 +1270,26 @@
     const ev = rr + Math.sqrt(rr * (rr - 1));
     document.getElementById('evalue-out').textContent = `${ev.toFixed(2)}×`;
     document.getElementById('evalue-desc').innerHTML =
-      `An unmeasured confounder <code>U</code> would have to multiply <em>both</em> treatment odds and outcome risk by at least <strong>${ev.toFixed(2)}×</strong> (beyond observed <code>X</code>) to explain away a <strong>${rr.toFixed(1)}×</strong> observed association.`;
+      `An unmeasured ${T('confounder', 'confounder U')} would have to multiply <em>both</em> ${T('treatment-z', 'treatment')} odds and outcome risk by at least <strong>${ev.toFixed(2)}×</strong> (beyond observed ${T('covariates-x', 'X')}) to explain away a <strong>${rr.toFixed(1)}×</strong> observed ${T('evalue', 'Risk Ratio')}.`;
   }
 
   const rrSlider = document.getElementById('rr-slider');
   if (rrSlider) rrSlider.addEventListener('input', renderEValue);
 
   /* ------------------------------------------------------------------------
-     8. TAB 5: PERSISTENT CHECKLIST FOR DISCUSSION WITH ERASMO
+     9. TAB 5: PERSISTENT CHECKLIST FOR DISCUSSION WITH ERASMO
      ------------------------------------------------------------------------ */
   const checkInputs = document.querySelectorAll('.session-check');
   checkInputs.forEach((chk) => {
     const key = `causal-bayes-chk-${chk.dataset.key}`;
     try {
       if (localStorage.getItem(key) === '1') chk.checked = true;
-    } catch (_) { /* ignore */ }
+    } catch (_) {}
     chk.addEventListener('change', () => {
       try {
         if (chk.checked) localStorage.setItem(key, '1');
         else localStorage.removeItem(key);
-      } catch (_) { /* ignore */ }
+      } catch (_) {}
     });
   });
 
@@ -824,46 +1298,43 @@
     resetBtn.addEventListener('click', () => {
       checkInputs.forEach((chk) => {
         chk.checked = false;
-        try {
-          localStorage.removeItem(`causal-bayes-chk-${chk.dataset.key}`);
-        } catch (_) { /* ignore */ }
+        try { localStorage.removeItem(`causal-bayes-chk-${chk.dataset.key}`); } catch (_) {}
       });
     });
   }
 
   /* ------------------------------------------------------------------------
-     9. INTERACTIVE RESEARCH-DESIGN DECISION FILTER
+     10. INTERACTIVE RESEARCH-DESIGN DECISION FILTER
      ------------------------------------------------------------------------ */
-  const decisionAnswers = {
-    ate: {
-      verdict: 'Stick to Frequentist Design-Based Econometrics (§2, §8)',
-      color: 'var(--warning)',
-      detail: 'When a clean RCT, DiD, or quasi-experiment targets a single average effect with good overlap, matching / IPW / 2SLS / randomization inference is transparent, avoids prior specification debates, and needs no “Bayes for the sake of being Bayesian.”'
-    },
-    cate: {
-      verdict: 'Use Pragmatic Quasi-Bayes: Bayesian Causal Forests (§4a, §5a)',
-      color: 'var(--success)',
-      detail: 'Specify μ(z, x) = g₁(x, ê(x)) + g₂(x)·z with Stage-1 estimated propensity score ê(X) and separate BART priors on g₁ and g₂. Gives finite-sample credible intervals for subgroup CATE while cutting model feedback.'
-    },
-    bma: {
-      verdict: 'Use Propensity-Linked / Dependent Variable-Selection Priors (§4b, §5b)',
-      color: 'var(--primary)',
-      detail: 'Never run naive outcome-only BMA or LASSO for causal effects—it drops variables weak in Y that strongly drive Z (Regularization-Induced Confounding). Couple inclusion odds across the propensity and outcome models (Wang, Parmigiani & Dominici 2012).'
-    },
-    iv: {
-      verdict: 'Use Bayesian Principal Stratification (§7a)',
-      color: 'var(--chart-3)',
-      detail: 'Model compliance or post-treatment regime Uᵢ = (Wᵢ(1), Wᵢ(0)) as a latent mixture label imputed via data augmentation (Imbens & Rubin 1997; Frangakis & Rubin 2002). Ideal for imperfect policy enforcement, fuzzy thresholds, or truncation by exit/death.'
-    },
-    spatial: {
-      verdict: 'Use Hierarchical Causal Bayes + Explicit Overlap & Confounding Checks (§7b, §8)',
-      color: 'var(--chart-4)',
-      detail: 'Hierarchical Bayes shines under network/spatial spillovers (SUTVA violations), sparse municipal cells, or sequential policies (Bayesian g-formula). Caution: verify overlap first, and adjust for spatial confounding so spatial random effects do not bias the treatment slope.'
-    }
-  };
-
   function renderDecision(key) {
-    const info = decisionAnswers[key];
+    const map = {
+      ate: {
+        verdict: 'Stick to Frequentist Design-Based Econometrics (§2, §8)',
+        color: 'var(--warning)',
+        detail: `When a clean RCT, DiD, or quasi-experiment targets a single average ${T('pate', 'PATE')} with good ${T('overlap', 'overlap')}, matching / ${T('ipw-dr', 'IPW')} / ${T('iv-2sls', '2SLS')} is transparent, avoids prior debates, and needs no “Bayes for the sake of being Bayesian.”`
+      },
+      cate: {
+        verdict: 'Use Pragmatic Quasi-Bayes: Bayesian Causal Forests (§4a, §5a)',
+        color: 'var(--success)',
+        detail: `Specify ${T('bcf', 'μ(z, x) = g₁(x, ê(x)) + g₂(x)·z', true)} with Stage-1 estimated ${T('propensity-score', 'propensity score ê(X)')} and separate ${T('bart-gp', 'BART')} priors on g₁ and g₂. Gives finite-sample ${T('bayes-posterior', 'credible bands')} for subgroup ${T('ite-cate', 'CATE')} while cutting ${T('model-feedback', 'model feedback')}.`
+      },
+      bma: {
+        verdict: 'Use Propensity-Linked / Dependent Variable-Selection Priors (§4b, §5b)',
+        color: 'var(--primary)',
+        detail: `Never run naive outcome-only ${T('ric-bma', 'BMA')} or LASSO for causal effects—it drops variables weak in Y that strongly drive Z (${T('ric-bma', 'Regularization-Induced Confounding')}). Couple inclusion odds across the propensity and outcome equations.`
+      },
+      iv: {
+        verdict: 'Use Bayesian Principal Stratification (§7a)',
+        color: 'var(--chart-3)',
+        detail: `Model compliance or post-treatment regime ${T('principal-strata', 'Uᵢ = (Wᵢ(1), Wᵢ(0))', true)} as a latent mixture label imputed via ${T('data-augmentation', 'Data Augmentation')}. Ideal for imperfect policy enforcement, fuzzy thresholds, or truncation by exit/death.`
+      },
+      spatial: {
+        verdict: 'Use Hierarchical Causal Bayes + Explicit Overlap & Confounding Checks (§7b, §8)',
+        color: 'var(--chart-4)',
+        detail: `Hierarchical Bayes shines under network/spatial spillovers (${T('sutva', 'SUTVA')} violations), sparse municipal cells, or sequential policies (${T('time-varying-g', 'Bayesian g-formula')}). Verify ${T('overlap', 'overlap')} first and adjust for spatial confounding.`
+      }
+    };
+    const info = map[key];
     const box = document.getElementById('decision-result');
     if (!box || !info) return;
     box.innerHTML = `
@@ -882,6 +1353,7 @@
   });
 
   /* Initial render */
+  renderConceptMap();
   renderFigure1();
   renderTab1();
   renderTab2();

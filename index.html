@@ -10,7 +10,7 @@
     } catch (_) {}
   </script>
   <title>Bayesian Causal Inference — Interactive Study Companion (Li, Ding &amp; Mealli 2023)</title>
-  <meta name="description" content="Interactive graphical companion and rapid study guide for 'Bayesian Causal Inference: A Critical Review' by Fan Li, Peng Ding, and Fabrizia Mealli (2023)." />
+  <meta name="description" content="Interactive graphical companion, plain-English visual concept map, and rapid study guide for 'Bayesian Causal Inference: A Critical Review' by Fan Li, Peng Ding, and Fabrizia Mealli (2023)." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,6 +20,7 @@
       <a href="#top" class="brand-title">Causal Bayes Companion</a>
       <nav class="nav-links" aria-label="Section navigation">
         <a href="#overview">Big Picture</a>
+        <a href="#concept-map">Visual Concept Map</a>
         <a href="#fig1-sandbox">Fig. 1 Sandbox</a>
         <a href="#explorer">5-Tab Explorer</a>
         <a href="#roadmap">25-Min Roadmap</a>
@@ -33,6 +34,9 @@
       </button>
     </div>
   </header>
+
+  <!-- Non-blocking Side Drawer / Bottom Sheet for Inline Term & Formula Clicks -->
+  <aside id="concept-drawer" popover="auto" aria-label="Plain-English concept and formula definition"></aside>
 
   <main id="top" class="container">
     <!-- HERO & 60-SECOND OVERVIEW -->
@@ -50,8 +54,15 @@
         <strong>Authors:</strong> Fan Li (Duke University), Peng Ding (UC Berkeley) &amp; Fabrizia Mealli (University of Florence &amp; EUI) · <em>Interactive “Skin-First” Study &amp; Research Brainstorming Companion</em>
       </p>
 
+      <div class="glossary-banner">
+        <span>
+          <strong>New to these terms &amp; symbols?</strong> Click any <button type="button" class="term-btn" data-term="potential-outcomes">dotted-underlined term</button> or <button type="button" class="term-btn term-code" data-term="bcf">formula pill</button> anywhere on this page to open its plain-English decoder—no heavy math background assumed!
+        </span>
+        <a href="#concept-map" style="font-weight:700; white-space:nowrap">Explore Full Visual Map ↓</a>
+      </div>
+
       <div class="thesis-callout">
-        <strong>Core Thesis in One Sentence:</strong> Under Rubin’s potential-outcomes framework, causal inference is fundamentally a <em>missing-data problem</em> where Bayesian modeling gives unified uncertainty for complex estimands—<strong>but only when anchored by the Design Stage (covariate overlap &amp; propensity scores)</strong>; pragmatic “quasi-Bayes” outperforms dogmatic purity (<em>“being Bayesian should be a tool, not a goal”</em>, p. 19).
+        <strong>Core Thesis in One Sentence:</strong> Under Rubin’s <button type="button" class="term-btn" data-term="potential-outcomes">potential-outcomes</button> framework, causal inference is fundamentally a <button type="button" class="term-btn" data-term="missing-data">missing-data problem</button> where <button type="button" class="term-btn" data-term="bayes-posterior">Bayesian modeling</button> gives unified uncertainty for complex estimands—<strong>but only when anchored by the <button type="button" class="term-btn" data-term="design-stage">Design Stage</button> (<button type="button" class="term-btn" data-term="overlap">covariate overlap</button> &amp; <button type="button" class="term-btn" data-term="propensity-score">propensity scores</button>)</strong>; pragmatic “quasi-Bayes” outperforms dogmatic purity (<em>“being Bayesian should be a tool, not a goal”</em>, p. 19).
       </div>
 
       <div class="grid-3">
@@ -59,24 +70,63 @@
           <p class="eyebrow">1. Unified Missing-Data View</p>
           <h3>Impute Counterfactuals &amp; Latent Strata</h3>
           <p class="muted" style="font-size:0.84rem">
-            Every unit has an observed outcome and a missing potential outcome. Treating counterfactuals and latent compliance types as random variables yields finite-sample posteriors for <strong>CATE</strong>, <strong>Principal Stratification</strong>, and <strong>hierarchical/spatial</strong> structures.
+            Every unit has an observed outcome and a <button type="button" class="term-btn" data-term="missing-data">missing counterfactual</button>. Treating counterfactuals and latent compliance types as random variables via <button type="button" class="term-btn" data-term="data-augmentation">Data Augmentation</button> yields finite-sample posteriors for <button type="button" class="term-btn" data-term="ite-cate">CATE</button>, <button type="button" class="term-btn" data-term="principal-strata">Principal Stratification</button>, and hierarchical/spatial structures.
           </p>
         </div>
         <div class="subcard">
           <p class="eyebrow">2. The Propensity Paradox</p>
           <h3>Drops Out in Theory, Essential in Practice</h3>
           <p class="muted" style="font-size:0.84rem">
-            Under independent priors, <code>e(X)</code> vanishes mathematically from the posterior. Yet ignoring <code>e(X)</code> invites extrapolation error under poor overlap and <strong>Regularization-Induced Confounding</strong> in high-dimensional / BMA settings.
+            Under <button type="button" class="term-btn" data-term="prior-independence">Prior Independence</button>, <button type="button" class="term-btn term-code" data-term="propensity-score">e(X)</button> vanishes mathematically from the posterior. Yet ignoring <button type="button" class="term-btn term-code" data-term="propensity-score">e(X)</button> invites extrapolation error under poor <button type="button" class="term-btn" data-term="overlap">overlap</button> and <button type="button" class="term-btn" data-term="ric-bma">Regularization-Induced Confounding</button> in high-dimensional / <button type="button" class="term-btn" data-term="ric-bma">BMA</button> settings.
           </p>
         </div>
         <div class="subcard">
           <p class="eyebrow">3. Pragmatic Quasi-Bayes</p>
           <h3>Cut Feedback, Embrace Hybrids</h3>
           <p class="muted" style="font-size:0.84rem">
-            Jointly estimating <code>e(X)</code> and <code>Y</code> suffers from <strong>model feedback</strong> when <code>Y</code> is misspecified. Two-stage hybrids like <strong>Bayesian Causal Forests (BCF)</strong> win empirically by separating design from outcome modeling.
+            Jointly estimating <button type="button" class="term-btn term-code" data-term="propensity-score">e(X)</button> and <code>Y</code> suffers from <button type="button" class="term-btn" data-term="model-feedback">model feedback</button> when <code>Y</code> is misspecified. Two-stage hybrids like <button type="button" class="term-btn" data-term="bcf">Bayesian Causal Forests (BCF)</button> win empirically by separating the <button type="button" class="term-btn" data-term="design-stage">Design Stage</button> from outcome modeling.
           </p>
         </div>
       </div>
+    </section>
+
+    <!-- NEW SECTION: INTERACTIVE 6-LANE VISUAL CONCEPT MAP & FORMULA DECODER -->
+    <section id="concept-map" class="card" style="display:grid; gap:1.1rem">
+      <div>
+        <p class="eyebrow">Zero-Jargon Visual Knowledge Graph · All 32 Terms &amp; Formulas</p>
+        <h2>Complete Visual Map of Terms &amp; How They Relate</h2>
+        <p class="muted" style="font-size:0.89rem">
+          Click any node on the 6-lane map—or step through the <strong>8-Step Beginner Path</strong>—to light up what each concept <em>builds on</em> (blue arrows) and what it <em>unlocks, traps, or fixes</em> (green arrows), with a plain-English explanation and visual symbol breakdown right below.
+        </p>
+      </div>
+
+      <div class="concept-toolbar">
+        <div class="tour-bar" aria-label="Beginner 8-step guided path">
+          <strong style="font-size:0.8rem">Beginner 8-Step Path:</strong>
+          <button type="button" id="tour-prev" class="tour-step-btn" aria-label="Previous beginner step">← Prev</button>
+          <button type="button" id="tour-next" class="tour-step-btn" aria-label="Next beginner step">Next →</button>
+          <div id="tour-steps" style="display:flex; flex-wrap:wrap; gap:0.3rem"></div>
+        </div>
+
+        <search>
+          <label for="concept-search" class="sr-only">Filter concepts or symbols</label>
+          <input type="search" id="concept-search" class="concept-search-input" placeholder="Search symbol or term (e.g. τ, ρ, e(X), SUTVA, BART, BMA, IV)…" />
+        </search>
+      </div>
+
+      <div class="map-legend">
+        <span><strong style="color:var(--primary)">● Selected Concept</strong></span>
+        <span><strong style="color:var(--chart-1)">← Blue Arrow:</strong> Builds on (Prerequisite)</span>
+        <span><strong style="color:var(--success)">→ Green Arrow:</strong> Leads to / Fixes / Warns against</span>
+        <span class="muted">(Scroll horizontally on small screens to view all 6 lanes)</span>
+      </div>
+
+      <div class="map-scroll-box">
+        <svg id="svg-concept-map" viewBox="0 0 1010 462" class="concept-map-svg" role="region" aria-label="Interactive 6-lane concept graph of Bayesian causal inference"></svg>
+      </div>
+
+      <!-- Docked Plain-English & Visual Formula Decoder Inspector -->
+      <div id="map-inspector" class="subcard"></div>
     </section>
 
     <!-- SECTION 1: INTERACTIVE FIGURE 1 SANDBOX -->
@@ -84,7 +134,7 @@
       <p class="eyebrow">Interactive Recreation · Example 4.1 &amp; Figure 1 (p. 9)</p>
       <h2>Why the Design Stage Rules: Covariate Overlap vs. Bayesian Priors</h2>
       <p class="muted" style="font-size:0.9rem; margin-bottom:1rem">
-        Figure 1 is the <strong>only visual figure</strong> in Li, Ding &amp; Mealli’s 24-page review. Switch priors and drag the <strong>Overlap</strong> slider to see how Linear, BART, and Gaussian Process priors behave when treated and control groups occupy different regions of <code>X</code>.
+        Figure 1 is the <strong>only visual figure</strong> in Li, Ding &amp; Mealli’s review. Switch <button type="button" class="term-btn" data-term="bayes-posterior">priors</button> (<button type="button" class="term-btn" data-term="bart-gp">BART</button>, <button type="button" class="term-btn" data-term="bart-gp">Gaussian Process</button>, Linear) and drag the <button type="button" class="term-btn" data-term="overlap">Overlap</button> slider to see what happens to <button type="button" class="term-btn" data-term="ite-cate">CATE</button> and its <button type="button" class="term-btn" data-term="bayes-posterior">95% credible band</button> when treated and control groups occupy different regions of <button type="button" class="term-btn term-code" data-term="covariates-x">X</button>.
       </p>
 
       <div class="control-bar">
@@ -104,18 +154,18 @@
 
       <div class="grid-2">
         <div>
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; margin-bottom:0.35rem">
-            <strong>(a) Potential Outcome Surfaces μ₁(x) &amp; μ₀(x)</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; margin-bottom:0.35rem; flex-wrap:wrap; gap:0.35rem">
+            <strong>(a) <button type="button" class="term-btn" data-term="potential-outcomes">Outcome Surfaces μ₁(x) &amp; μ₀(x)</button></strong>
             <span class="muted">
-              <span style="color:var(--chart-1)">● Treated</span> · <span style="color:var(--chart-2)">○ Control</span>
+              <span style="color:var(--chart-1)">● Treated (Z=1)</span> · <span style="color:var(--chart-2)">○ Control (Z=0)</span>
             </span>
           </div>
           <svg id="svg-outcomes" viewBox="0 0 360 195" class="chart-svg" role="img" aria-label="Potential outcome curves and scatter points across covariate X"></svg>
         </div>
 
         <div>
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; margin-bottom:0.35rem">
-            <strong>(b) Estimated CATE τ(x) &amp; 95% Credible Band</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; margin-bottom:0.35rem; flex-wrap:wrap; gap:0.35rem">
+            <strong>(b) Estimated <button type="button" class="term-btn" data-term="ite-cate">CATE τ(x)</button> &amp; <button type="button" class="term-btn" data-term="bayes-posterior">95% Credible Band</button></strong>
             <span class="muted mono">True τ(x) = 5.0</span>
           </div>
           <svg id="svg-cate" viewBox="0 0 360 195" class="chart-svg" role="img" aria-label="Estimated CATE and 95 percent posterior credible interval across covariate X"></svg>
@@ -160,7 +210,7 @@
               <div>
                 <h3>Causal Inference = Imputing Missing Potential Outcomes</h3>
                 <p class="muted" style="font-size:0.88rem">
-                  Each unit <code>i</code> has potential outcomes <code>Yᵢ(1)</code> and <code>Yᵢ(0)</code>, but assignment <code>Zᵢ</code> reveals only <code>Yᵢᵒᵇˢ</code> and hides <code>Yᵢᵐⁱˢ</code>. Select a target estimand and slide the unobservable correlation <code>ρ</code> below.
+                  Under <button type="button" class="term-btn" data-term="sutva">SUTVA</button>, each unit <code>i</code> has two <button type="button" class="term-btn" data-term="potential-outcomes">potential outcomes Yᵢ(1) and Yᵢ(0)</button>, but <button type="button" class="term-btn" data-term="treatment-z">treatment Zᵢ</button> reveals only <button type="button" class="term-btn term-code" data-term="missing-data">Yᵢᵒᵇˢ</button> and hides <button type="button" class="term-btn term-code" data-term="missing-data">Yᵢᵐⁱˢ</button>. Switch estimands (<button type="button" class="term-btn" data-term="sate">SATE</button>, <button type="button" class="term-btn" data-term="mate">MATE</button>, <button type="button" class="term-btn" data-term="pate">PATE</button>, <button type="button" class="term-btn" data-term="ite-cate">CATE</button>) and slide <button type="button" class="term-btn term-code" data-term="rho">ρ</button> below.
                 </p>
               </div>
 
@@ -181,11 +231,11 @@
                       <thead>
                         <tr>
                           <th>Unit</th>
-                          <th>Xᵢ</th>
-                          <th>Zᵢ</th>
-                          <th>Yᵢ(1)</th>
-                          <th>Yᵢ(0)</th>
-                          <th>Effect</th>
+                          <th><button type="button" class="term-btn" data-term="covariates-x">Xᵢ</button></th>
+                          <th><button type="button" class="term-btn" data-term="treatment-z">Zᵢ</button></th>
+                          <th><button type="button" class="term-btn" data-term="potential-outcomes">Yᵢ(1)</button></th>
+                          <th><button type="button" class="term-btn" data-term="potential-outcomes">Yᵢ(0)</button></th>
+                          <th><button type="button" class="term-btn" data-term="ite-cate">ITE τᵢ</button></th>
                         </tr>
                       </thead>
                       <tbody id="science-tbody"></tbody>
@@ -198,7 +248,7 @@
                 <div class="subcard" style="display:grid; gap:0.75rem">
                   <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem">
                     <label for="rho-slider" style="font-size:0.84rem; font-weight:600">
-                      Unobserved Correlation ρ = Corr(Y(1), Y(0)):
+                      Unobserved <button type="button" class="term-btn" data-term="rho">Correlation ρ = Corr(Y(1), Y(0))</button>:
                     </label>
                     <span id="rho-readout" class="badge mono">ρ = 0.00</span>
                   </div>
@@ -207,7 +257,7 @@
                   <svg id="svg-posteriors" viewBox="0 0 380 190" class="chart-svg" role="img" aria-label="Posterior distributions of SATE, MATE, and PATE"></svg>
 
                   <p class="muted" style="font-size:0.82rem">
-                    <strong>Identifiability as a Continuum (§3b):</strong> Because <code>Yᵢ(1)</code> and <code>Yᵢ(0)</code> are never observed jointly, the data carry <em>zero information</em> on <code>ρ</code> (posterior = prior). Sliding <code>ρ</code> changes <strong>SATE</strong> uncertainty while leaving <strong>MATE</strong> and <strong>PATE</strong> untouched—motivating <em>transparent parameterization</em>.
+                    <strong><button type="button" class="term-btn" data-term="identifiability">Identifiability as a Continuum</button> (§3b):</strong> Because <button type="button" class="term-btn term-code" data-term="potential-outcomes">Yᵢ(1)</button> and <button type="button" class="term-btn term-code" data-term="potential-outcomes">Yᵢ(0)</button> are never observed together, data carry <em>zero information</em> on <button type="button" class="term-btn term-code" data-term="rho">ρ</button> (posterior = prior). Sliding <code>ρ</code> changes <button type="button" class="term-btn" data-term="sate">SATE</button> uncertainty while leaving <button type="button" class="term-btn" data-term="mate">MATE</button> and <button type="button" class="term-btn" data-term="pate">PATE</button> untouched—motivating <button type="button" class="term-btn" data-term="identifiability">transparent parameterization</button>.
                   </p>
                 </div>
               </div>
@@ -218,9 +268,9 @@
           <div role="tabpanel" id="panel-pscore" aria-labelledby="tab-pscore" hidden="until-found">
             <div class="tabpanel-inner">
               <div>
-                <h3>If Propensity Scores Drop Out of the Likelihood, Why Do Bayesians Need Them?</h3>
+                <h3>If <button type="button" class="term-btn" data-term="propensity-score">Propensity Scores</button> Drop Out of the Likelihood, Why Do Bayesians Need Them?</h3>
                 <p class="muted" style="font-size:0.88rem">
-                  Click through the four regimes to see how prior independence, high-dimensional variable selection (BMA / LASSO), joint-Bayes feedback, and two-stage Bayesian Causal Forests interact.
+                  Click through the four regimes to see how <button type="button" class="term-btn" data-term="prior-independence">Prior Independence</button>, high-dimensional variable selection (<button type="button" class="term-btn" data-term="ric-bma">BMA / RIC</button>), joint-Bayes <button type="button" class="term-btn" data-term="model-feedback">Model Feedback</button>, and two-stage <button type="button" class="term-btn" data-term="bcf">Bayesian Causal Forests</button> interact.
                 </p>
               </div>
 
@@ -247,7 +297,7 @@
                 <div class="subcard" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem">
                   <svg id="svg-factorization" viewBox="0 0 460 205" class="chart-svg" role="img" aria-label="Likelihood factorization diagram"></svg>
                   <div id="ric-control" class="hidden" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.82rem">
-                    <label for="dim-slider" class="muted">Candidate controls <code>p</code> (e.g., BMA / LASSO):</label>
+                    <label for="dim-slider" class="muted">Candidate controls <code>p</code> (e.g., <button type="button" class="term-btn" data-term="ric-bma">BMA</button> / LASSO):</label>
                     <input id="dim-slider" type="range" min="3" max="150" value="80" />
                     <span id="dim-readout" class="mono" style="font-weight:700">p = 80</span>
                   </div>
@@ -263,7 +313,7 @@
             <div class="tabpanel-inner">
               <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem">
                 <div>
-                  <h3>Beyond Simple Ignorability: IV &amp; Sequential Treatments (§7)</h3>
+                  <h3>Beyond Simple <button type="button" class="term-btn" data-term="ignorability">Ignorability</button>: <button type="button" class="term-btn" data-term="iv-2sls">IV</button> &amp; Sequential Treatments (§7)</h3>
                   <p class="muted" style="font-size:0.86rem">Two core extensions for empirical economics and longitudinal policy analysis.</p>
                 </div>
                 <div class="btn-group" role="group" aria-label="Complex assignment mechanism">
@@ -275,23 +325,23 @@
               <!-- Subview IV -->
               <div id="subview-iv" class="grid-2">
                 <div class="subcard" style="display:grid; gap:0.75rem">
-                  <p class="eyebrow" style="margin:0">Latent Compliance Strata Uᵢ = (Wᵢ(1), Wᵢ(0))</p>
+                  <p class="eyebrow" style="margin:0">Latent Compliance Strata <button type="button" class="term-btn term-code" data-term="principal-strata">Uᵢ = (Wᵢ(1), Wᵢ(0))</button></p>
                   <p class="muted" style="font-size:0.83rem">
-                    Instrument <code>Zᵢ</code> nudges treatment uptake <code>Wᵢ</code>. Every unit belongs to a pre-treatment latent stratum <code>Uᵢ</code>, turning observed <code>(Z, W)</code> groups into mixtures:
+                    <button type="button" class="term-btn" data-term="iv-2sls">Instrument Zᵢ</button> nudges actual uptake <code>Wᵢ</code>. Every unit belongs to a pre-treatment <button type="button" class="term-btn" data-term="principal-strata">principal stratum Uᵢ</button>, turning observed <code>(Z, W)</code> groups into mixtures:
                   </p>
                   <label class="slider-label" style="justify-content:space-between">
-                    <span>Compliers <code>(1,0)</code>:</span>
+                    <span><button type="button" class="term-btn" data-term="principal-strata">Compliers (1,0)</button>:</span>
                     <input id="iv-co" type="range" min="10" max="80" value="45" />
                     <span id="iv-co-val" class="mono">45%</span>
                   </label>
                   <label class="slider-label" style="justify-content:space-between">
-                    <span>Always-Takers <code>(1,1)</code>:</span>
+                    <span><button type="button" class="term-btn" data-term="principal-strata">Always-Takers (1,1)</button>:</span>
                     <input id="iv-at" type="range" min="5" max="50" value="25" />
                     <span id="iv-at-val" class="mono">25%</span>
                   </label>
                   <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.83rem; cursor:pointer">
                     <input id="iv-mono" type="checkbox" checked />
-                    <span>Assume <strong>Monotonicity</strong> (no Defiers <code>(0,1)</code>)</span>
+                    <span>Assume <strong>Monotonicity</strong> (no Defiers)</span>
                   </label>
                   <div id="iv-bars"></div>
                 </div>
@@ -299,7 +349,7 @@
                 <div style="display:grid; gap:0.75rem">
                   <div id="iv-grid" class="grid-2" style="grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:0.6rem"></div>
                   <div class="subcard" style="font-size:0.82rem">
-                    <strong>2SLS vs. Bayesian Imputation:</strong> 2SLS ratios identify Complier ATE (<code>τ_co</code>) asymptotically; Bayesian IV (Imbens &amp; Rubin 1997) imputes latent <code>Uᵢ</code> via mixture modeling for exact finite-sample posteriors and extends to <strong>Principal Stratification</strong> (RDD, mediation, censoring by exit/death).
+                    <strong><button type="button" class="term-btn" data-term="iv-2sls">2SLS</button> vs. Bayesian Imputation:</strong> Under <button type="button" class="term-btn" data-term="monotonicity-er">Monotonicity &amp; Exclusion Restriction</button>, 2SLS identifies Complier ATE (<button type="button" class="term-btn term-code" data-term="iv-2sls">τ_co</button>) asymptotically; Bayesian IV imputes latent <button type="button" class="term-btn term-code" data-term="principal-strata">Uᵢ</button> via <button type="button" class="term-btn" data-term="data-augmentation">Data Augmentation</button> and generalizes to <button type="button" class="term-btn" data-term="principal-strata">Principal Stratification</button> (RDD, mediation, censoring by exit/death).
                   </div>
                 </div>
               </div>
@@ -308,7 +358,7 @@
               <div id="subview-time" class="hidden" style="display:grid; gap:0.85rem">
                 <div class="subcard" style="display:grid; gap:0.8rem">
                   <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem">
-                    <span class="eyebrow" style="margin:0">Sequential Policy Graph: L₀ → Z₁ → L₁ → Z₂ → Y</span>
+                    <span class="eyebrow" style="margin:0">Sequential Policy Graph: <button type="button" class="term-btn term-code" data-term="time-varying-g">L₀ → Z₁ → L₁ → Z₂ → Y</button></span>
                     <div class="btn-group" role="group" aria-label="Time-varying estimation strategy">
                       <button type="button" data-tmode="naive" aria-pressed="true" class="tmode-btn pill-btn">Naive Regression (Control L₁)</button>
                       <button type="button" data-tmode="omit" aria-pressed="false" class="tmode-btn pill-btn">Omit L₁</button>
@@ -329,7 +379,7 @@
                 <div class="subcard" style="display:grid; gap:0.75rem">
                   <h3>§6. Sensitivity to Unmeasured Confounding</h3>
                   <p class="muted" style="font-size:0.83rem">
-                    Unconfoundedness is untestable in observational data. Drag the observed association <code>RR_ZY</code> to see the model-free <strong>E-value</strong> threshold (VanderWeele &amp; Ding 2017):
+                    <button type="button" class="term-btn" data-term="unconfoundedness">Unconfoundedness</button> is untestable in observational data. Drag the observed <button type="button" class="term-btn term-code" data-term="evalue">RR_ZY</button> to see the model-free <button type="button" class="term-btn" data-term="evalue">E-value</button> threshold (VanderWeele &amp; Ding 2017):
                   </p>
                   <label class="slider-label" style="justify-content:space-between">
                     <span>Observed Effect (<code>RR_ZY</code>):</span>
@@ -338,13 +388,13 @@
                   </label>
                   <div class="card" style="padding:0.8rem">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem">
-                      <span class="muted" style="font-size:0.84rem">Required Confounder E-Value:</span>
+                      <span class="muted" style="font-size:0.84rem">Required Confounder <button type="button" class="term-btn" data-term="evalue">E-Value</button>:</span>
                       <span id="evalue-out" class="mono" style="font-size:1.15rem; font-weight:700; color:var(--primary)">3.41×</span>
                     </div>
                     <p id="evalue-desc" class="muted" style="font-size:0.81rem"></p>
                   </div>
                   <p class="muted" style="font-size:0.81rem">
-                    <strong>Bayesian Sensitivity (§6a–b):</strong> Data augmentation with latent <code>U</code> (e.g., BART + <code>U</code>) or Franks et al. copula parameterizations cleanly separate identifiable fit from unidentifiable confounding, though adding extra distributional assumptions on <code>U</code> is why E-values dominate quick empirical checks.
+                    <strong>Bayesian Sensitivity (§6a–b):</strong> <button type="button" class="term-btn" data-term="data-augmentation">Data augmentation</button> with latent <button type="button" class="term-btn term-code" data-term="confounder">U</button> or Franks et al. <button type="button" class="term-btn" data-term="evalue">copula</button> models cleanly achieve <button type="button" class="term-btn" data-term="identifiability">transparent parameterization</button>, though extra distributional assumptions on <code>U</code> explain why <button type="button" class="term-btn" data-term="evalue">E-values</button> dominate quick empirical checks.
                   </p>
                 </div>
 
@@ -354,19 +404,19 @@
                     <div class="card" style="padding:0.85rem">
                       <div style="font-weight:700; color:var(--success); margin-bottom:0.4rem; font-size:0.88rem">Where Causal Bayes Wins</div>
                       <ul class="muted" style="padding-left:1.1rem; margin:0; font-size:0.81rem; display:grid; gap:0.4rem">
-                        <li><strong>CATE &amp; Heterogeneity:</strong> BCF/BART deliver finite-sample subgroup credible intervals.</li>
-                        <li><strong>Principal Strata:</strong> Mixture imputation for partial identification &amp; non-compliance.</li>
-                        <li><strong>Complex Structures:</strong> Spatial/network spillovers (SUTVA violations) &amp; sparse hierarchies.</li>
-                        <li><strong>Policy Decisions:</strong> Posterior predictive draws feed directly into decision rules.</li>
+                        <li><strong><button type="button" class="term-btn" data-term="ite-cate">CATE &amp; Heterogeneity</button>:</strong> <button type="button" class="term-btn" data-term="bcf">BCF</button>/<button type="button" class="term-btn" data-term="bart-gp">BART</button> deliver finite-sample subgroup credible intervals.</li>
+                        <li><strong><button type="button" class="term-btn" data-term="principal-strata">Principal Strata</button>:</strong> Mixture imputation for partial identification &amp; non-compliance.</li>
+                        <li><strong>Complex Structures:</strong> Spatial/network spillovers (<button type="button" class="term-btn" data-term="sutva">SUTVA</button> violations) &amp; sparse hierarchies.</li>
+                        <li><strong>Policy Decisions:</strong> <button type="button" class="term-btn" data-term="bayes-posterior">Posterior</button> predictive draws feed directly into decision rules.</li>
                       </ul>
                     </div>
                     <div class="card" style="padding:0.85rem">
                       <div style="font-weight:700; color:var(--warning); margin-bottom:0.4rem; font-size:0.88rem">Where Caution / Frequentist Wins</div>
                       <ul class="muted" style="padding-left:1.1rem; margin:0; font-size:0.81rem; display:grid; gap:0.4rem">
-                        <li><strong>Design Stage:</strong> Matching, IPW &amp; randomization tests avoid outcome-prior debates.</li>
-                        <li><strong>High-D Shrinkage:</strong> Naive priors induce confounding unless paired with <code>e(X)</code>.</li>
+                        <li><strong><button type="button" class="term-btn" data-term="design-stage">Design Stage</button>:</strong> Matching, <button type="button" class="term-btn" data-term="ipw-dr">IPW</button> &amp; randomization tests avoid outcome-prior debates.</li>
+                        <li><strong>High-D Shrinkage:</strong> Naive priors cause <button type="button" class="term-btn" data-term="ric-bma">RIC</button> unless paired with <button type="button" class="term-btn term-code" data-term="propensity-score">e(X)</button>.</li>
                         <li><strong>Spatial Random Effects:</strong> Can inadvertently bias treatment coefficients (§8, p. 18).</li>
-                        <li><strong>“Bayes for Bayes’ Sake”:</strong> Bayesian-bootstrapped IPW rarely beats standard econometrics.</li>
+                        <li><strong>“Bayes for Bayes’ Sake”:</strong> <button type="button" class="term-btn" data-term="bayesian-bootstrap">Bayesian-bootstrapped</button> IPW rarely beats standard econometrics.</li>
                       </ul>
                     </div>
                   </div>
@@ -382,44 +432,44 @@
                 <div>
                   <h3>4 High-Leverage Research Angles for Today’s Working Session</h3>
                   <p class="muted" style="font-size:0.86rem">
-                    Interactive agenda checklist (saved automatically in your browser) connecting Li, Ding &amp; Mealli (2023) to applied economic research designs.
+                    Interactive agenda checklist (saved in your browser) connecting Li, Ding &amp; Mealli (2023) to applied economic research designs.
                   </p>
                 </div>
                 <button type="button" id="reset-checks" class="pill-btn" style="font-size:0.76rem">Reset Checks</button>
               </div>
 
               <div class="grid-2">
-                <label class="check-card">
-                  <input type="checkbox" class="session-check" data-key="1" />
-                  <span>
-                    <strong style="display:block; margin-bottom:0.2rem">1. Institutional &amp; Regional Heterogeneity via BCF (§4a, §5a)</strong>
-                    <span class="muted">When municipal, regional, or cross-country policies have heterogeneous effects, <strong>Bayesian Causal Forests</strong> (<code>g₁(x, ê(x)) + g₂(x)·z</code>) regularize heterogeneity separately from baseline confounders and provide exact subgroup credible intervals.</span>
-                  </span>
-                </label>
+                <div class="check-card">
+                  <input type="checkbox" id="chk-1" class="session-check" data-key="1" aria-label="Mark angle 1 discussed" />
+                  <div>
+                    <label for="chk-1" style="font-weight:700; display:block; margin-bottom:0.2rem; cursor:pointer">1. Institutional &amp; Regional Heterogeneity via BCF (§4a, §5a)</label>
+                    <span class="muted">When municipal, regional, or cross-country policies have heterogeneous effects, <button type="button" class="term-btn" data-term="bcf">Bayesian Causal Forests</button> (<button type="button" class="term-btn term-code" data-term="bcf">g₁(x, ê(x)) + g₂(x)·z</button>) regularize <button type="button" class="term-btn" data-term="ite-cate">CATE</button> separately from baseline <button type="button" class="term-btn" data-term="confounder">confounders</button> and yield finite-sample <button type="button" class="term-btn" data-term="bayes-posterior">credible intervals</button>.</span>
+                  </div>
+                </div>
 
-                <label class="check-card">
-                  <input type="checkbox" class="session-check" data-key="2" />
-                  <span>
-                    <strong style="display:block; margin-bottom:0.2rem">2. Fixing the BMA / Variable-Selection Causal Trap (§4b, §5b)</strong>
-                    <span class="muted">Standard Bayesian Model Averaging on an outcome equation alone risks <strong>Regularization-Induced Confounding</strong> (dropping weak outcome predictors that strongly drive treatment). Solution: <strong>dependent spike-and-slab priors</strong> linking propensity and outcome inclusion (Wang et al. 2012).</span>
-                  </span>
-                </label>
+                <div class="check-card">
+                  <input type="checkbox" id="chk-2" class="session-check" data-key="2" aria-label="Mark angle 2 discussed" />
+                  <div>
+                    <label for="chk-2" style="font-weight:700; display:block; margin-bottom:0.2rem; cursor:pointer">2. Fixing the BMA / Variable-Selection Causal Trap (§4b, §5b)</label>
+                    <span class="muted">Standard <button type="button" class="term-btn" data-term="ric-bma">Bayesian Model Averaging (BMA)</button> on an outcome equation alone risks <button type="button" class="term-btn" data-term="ric-bma">Regularization-Induced Confounding</button> (dropping weak outcome predictors that strongly drive <button type="button" class="term-btn" data-term="treatment-z">treatment Z</button>). Solution: <button type="button" class="term-btn" data-term="ric-bma">dependent spike-and-slab priors (ω)</button> linking propensity and outcome inclusion.</span>
+                  </div>
+                </div>
 
-                <label class="check-card">
-                  <input type="checkbox" class="session-check" data-key="3" />
-                  <span>
-                    <strong style="display:block; margin-bottom:0.2rem">3. Imperfect Enforcement, Thresholds &amp; Principal Stratification (§7a)</strong>
-                    <span class="muted">For fiscal rules, grants, or institutional thresholds with imperfect compliance or post-treatment selection, Bayesian <strong>Principal Stratification</strong> imputes latent compliance strata <code>Uᵢ</code> directly instead of relying solely on asymptotic 2SLS LATE.</span>
-                  </span>
-                </label>
+                <div class="check-card">
+                  <input type="checkbox" id="chk-3" class="session-check" data-key="3" aria-label="Mark angle 3 discussed" />
+                  <div>
+                    <label for="chk-3" style="font-weight:700; display:block; margin-bottom:0.2rem; cursor:pointer">3. Imperfect Enforcement, Thresholds &amp; Principal Stratification (§7a)</label>
+                    <span class="muted">For fiscal rules, grants, or institutional thresholds with imperfect compliance or post-treatment selection, Bayesian <button type="button" class="term-btn" data-term="principal-strata">Principal Stratification</button> imputes latent strata <button type="button" class="term-btn term-code" data-term="principal-strata">Uᵢ</button> via <button type="button" class="term-btn" data-term="data-augmentation">Data Augmentation</button> rather than relying solely on asymptotic <button type="button" class="term-btn" data-term="iv-2sls">2SLS LATE</button>.</span>
+                  </div>
+                </div>
 
-                <label class="check-card">
-                  <input type="checkbox" class="session-check" data-key="4" />
-                  <span>
-                    <strong style="display:block; margin-bottom:0.2rem">4. Spatial Spillovers &amp; Hierarchical Borrowing (§8)</strong>
-                    <span class="muted">When neighboring jurisdictions violate SUTVA (spillovers/interference) or cells are small, hierarchical Bayes borrows strength naturally—provided covariate overlap and spatial-confounding adjustments are verified first.</span>
-                  </span>
-                </label>
+                <div class="check-card">
+                  <input type="checkbox" id="chk-4" class="session-check" data-key="4" aria-label="Mark angle 4 discussed" />
+                  <div>
+                    <label for="chk-4" style="font-weight:700; display:block; margin-bottom:0.2rem; cursor:pointer">4. Spatial Spillovers &amp; Hierarchical Borrowing (§8)</label>
+                    <span class="muted">When neighboring jurisdictions violate <button type="button" class="term-btn" data-term="sutva">SUTVA</button> (spillovers/interference) or cells are small, hierarchical Bayes borrows strength naturally—provided <button type="button" class="term-btn" data-term="overlap">covariate overlap</button> in the <button type="button" class="term-btn" data-term="design-stage">Design Stage</button> and spatial-confounding adjustments are verified first.</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -433,7 +483,7 @@
         <p class="eyebrow">Fast-Track Preparation</p>
         <h2>Architecture Map &amp; 25-Minute “Skin-First” Reading Protocol</h2>
         <p class="muted" style="font-size:0.88rem">
-          Read ~6.5 targeted pages of the 19-page article first to grasp the conceptual skeleton; defer the conjugate Gibbs sampling algebra to your deep-dive days.
+          Read ~6.5 targeted pages of the 19-page article first to grasp the conceptual skeleton; defer the conjugate <button type="button" class="term-btn" data-term="data-augmentation">Gibbs sampling</button> algebra to your deep-dive days.
         </p>
       </div>
 
@@ -504,20 +554,20 @@
             <tr>
               <th>Min 6–14</th>
               <td><strong>§3a–3b</strong> (pp. 5–7, <em>skip Example 3.1 algebra</em>)</td>
-              <td>Rubin’s 3-part factorization, why empirical Bayesians actually compute <strong>MATE</strong> (<code>τᴹ</code>), and why <code>ρ</code> is unidentifiable.</td>
-              <td>Conjugate Normal-Inverse-χ² imputation steps (p. 7) &amp; Bayesian bootstrap.</td>
+              <td>Rubin’s <button type="button" class="term-btn" data-term="prior-independence">3-part factorization</button>, why empirical Bayesians actually compute <button type="button" class="term-btn" data-term="mate">MATE (τᴹ)</button>, and why <button type="button" class="term-btn term-code" data-term="rho">ρ</button> is unidentifiable.</td>
+              <td>Conjugate Normal-Inverse-χ² imputation steps (p. 7) &amp; <button type="button" class="term-btn" data-term="bayesian-bootstrap">Bayesian bootstrap</button>.</td>
             </tr>
             <tr>
               <th>Min 14–21</th>
               <td><strong>§4a–4b &amp; Fig. 1</strong> (pp. 8–10) + <strong>§5–5a</strong> (pp. 10–11)</td>
-              <td><strong>Heart of the paper:</strong> BART &amp; BCF, how poor overlap fools priors (Fig. 1), <em>Regularization-Induced Confounding</em>, and <em>Model Feedback</em>.</td>
-              <td>Spike-and-slab prior odds hyperparameter <code>ω</code> (§5b) &amp; Hájek variance formula (p. 12).</td>
+              <td><strong>Heart of the paper:</strong> <button type="button" class="term-btn" data-term="bart-gp">BART</button> &amp; <button type="button" class="term-btn" data-term="bcf">BCF</button>, how poor <button type="button" class="term-btn" data-term="overlap">overlap</button> fools priors (Fig. 1), <button type="button" class="term-btn" data-term="ric-bma">Regularization-Induced Confounding</button>, and <button type="button" class="term-btn" data-term="model-feedback">Model Feedback</button>.</td>
+              <td>Spike-and-slab prior odds <button type="button" class="term-btn term-code" data-term="ric-bma">ω</button> (§5b) &amp; <button type="button" class="term-btn" data-term="ipw-dr">Hájek</button> variance formula (p. 12).</td>
             </tr>
             <tr>
               <th>Min 21–25</th>
               <td><strong>§7a intro</strong> (pp. 14–15) &amp; <strong>§7b intro</strong> (pp. 16–17)</td>
-              <td>How Econometric <strong>IV</strong> becomes Bayesian <strong>Principal Stratification</strong> (latent mixtures), and why dynamic policies need <strong>g-computation</strong>.</td>
-              <td>Beta-Binomial Gibbs samplers in Examples 7.1 &amp; 7.3; §6 copula math.</td>
+              <td>How Econometric <button type="button" class="term-btn" data-term="iv-2sls">IV</button> becomes Bayesian <button type="button" class="term-btn" data-term="principal-strata">Principal Stratification</button> (latent mixtures), and why dynamic policies need <button type="button" class="term-btn" data-term="time-varying-g">g-computation</button>.</td>
+              <td>Beta-Binomial Gibbs samplers in Examples 7.1 &amp; 7.3; §6 <button type="button" class="term-btn" data-term="evalue">copula</button> math.</td>
             </tr>
           </tbody>
         </table>
@@ -525,31 +575,31 @@
 
       <!-- 6 Whiteboard Concepts -->
       <div>
-        <h3 style="margin-bottom:0.65rem">Six Whiteboard Concepts at a Glance</h3>
+        <h3 style="margin-bottom:0.65rem">Six Whiteboard Concepts at a Glance (Click Any Term to Decode)</h3>
         <div class="grid-3" style="margin-top:0">
           <div class="subcard" style="font-size:0.83rem">
-            <strong>1. Design vs. Analysis Stage (§2, §8)</strong>
-            <p class="muted" style="margin-top:0.25rem">Check overlap and balance on <code>(Z, X)</code> before touching <code>Y</code>. No Bayesian prior rescues non-overlapping comparison groups.</p>
+            <strong>1. <button type="button" class="term-btn" data-term="design-stage">Design vs. Analysis Stage</button> (§2, §8)</strong>
+            <p class="muted" style="margin-top:0.25rem">Check <button type="button" class="term-btn" data-term="overlap">overlap and balance</button> on <code>(Z, X)</code> before touching <code>Y</code>. No Bayesian prior rescues non-overlapping comparison groups.</p>
           </div>
           <div class="subcard" style="font-size:0.83rem">
-            <strong>2. SATE ≤ MATE ≤ PATE (§3a)</strong>
-            <p class="muted" style="margin-top:0.25rem">Conditioning on observed sample <code>X</code> yields MATE (<code>τᴹ</code>)—narrower than population PATE, wider than finite-sample SATE.</p>
+            <strong>2. <button type="button" class="term-btn" data-term="sate">SATE</button> ≤ <button type="button" class="term-btn" data-term="mate">MATE</button> ≤ <button type="button" class="term-btn" data-term="pate">PATE</button> (§3a)</strong>
+            <p class="muted" style="margin-top:0.25rem">Conditioning on observed sample <code>X</code> yields <button type="button" class="term-btn term-code" data-term="mate">τᴹ</button>—narrower than population PATE, wider than finite-sample SATE.</p>
           </div>
           <div class="subcard" style="font-size:0.83rem">
-            <strong>3. Continuum of Identifiability (§3b)</strong>
-            <p class="muted" style="margin-top:0.25rem">Separate data-informed parameters from prior-driven sensitivity parameters (like counterfactual correlation <code>ρ</code>).</p>
+            <strong>3. <button type="button" class="term-btn" data-term="identifiability">Continuum of Identifiability</button> (§3b)</strong>
+            <p class="muted" style="margin-top:0.25rem">Separate data-informed parameters from prior-driven sensitivity parameters (like counterfactual correlation <button type="button" class="term-btn term-code" data-term="rho">ρ</button>).</p>
           </div>
           <div class="subcard" style="font-size:0.83rem">
-            <strong>4. Regularization Confounding (§4b)</strong>
-            <p class="muted" style="margin-top:0.25rem">Independent high-D shrinkage / BMA on <code>Y</code> drops confounders weak in <code>Y</code> but strong in <code>Z</code> (“prior dogmatism”).</p>
+            <strong>4. <button type="button" class="term-btn" data-term="ric-bma">Regularization Confounding</button> (§4b)</strong>
+            <p class="muted" style="margin-top:0.25rem">Independent high-D shrinkage / <button type="button" class="term-btn" data-term="ric-bma">BMA</button> on <code>Y</code> drops <button type="button" class="term-btn" data-term="confounder">confounders</button> weak in <code>Y</code> but strong in <code>Z</code> (“prior dogmatism”).</p>
           </div>
           <div class="subcard" style="font-size:0.83rem">
-            <strong>5. Model Feedback vs. BCF (§5a)</strong>
-            <p class="muted" style="margin-top:0.25rem">Jointly updating <code>(θ_Z, θ_Y)</code> lets misspecified <code>Y</code> distort <code>e(X)</code>; two-stage BCF cuts feedback and restores double robustness.</p>
+            <strong>5. <button type="button" class="term-btn" data-term="model-feedback">Model Feedback</button> vs. <button type="button" class="term-btn" data-term="bcf">BCF</button> (§5a)</strong>
+            <p class="muted" style="margin-top:0.25rem">Jointly updating <code>(θ_Z, θ_Y)</code> lets misspecified <code>Y</code> distort <button type="button" class="term-btn term-code" data-term="propensity-score">e(X)</button>; two-stage BCF cuts feedback and restores <button type="button" class="term-btn" data-term="ipw-dr">double robustness</button>.</p>
           </div>
           <div class="subcard" style="font-size:0.83rem">
-            <strong>6. Principal Stratification (§7a)</strong>
-            <p class="muted" style="margin-top:0.25rem">Generalizes IV by imputing latent post-treatment strata <code>Uᵢ = (Wᵢ(1), Wᵢ(0))</code> via Bayesian mixture modeling.</p>
+            <strong>6. <button type="button" class="term-btn" data-term="principal-strata">Principal Stratification</button> (§7a)</strong>
+            <p class="muted" style="margin-top:0.25rem">Generalizes <button type="button" class="term-btn" data-term="iv-2sls">IV</button> by imputing latent post-treatment strata <button type="button" class="term-btn term-code" data-term="principal-strata">Uᵢ = (Wᵢ(1), Wᵢ(0))</button> via Bayesian mixture modeling.</p>
           </div>
         </div>
       </div>
@@ -584,6 +634,7 @@
     </div>
   </footer>
 
+  <script src="concepts.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
